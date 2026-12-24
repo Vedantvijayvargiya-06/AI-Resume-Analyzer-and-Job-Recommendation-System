@@ -23,7 +23,10 @@ import {
 } from './roadmapGenerator.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.resolve(__dirname, '..', 'data');
+const RELATIVE_DATA_DIR = path.resolve(__dirname, '..', 'data');
+const DATA_DIR = fs.existsSync(RELATIVE_DATA_DIR)
+  ? RELATIVE_DATA_DIR
+  : path.join(process.cwd(), 'data');
 const SKILLS_CSV = path.join(DATA_DIR, 'skill_dictionary.csv');
 const ROLES_CSV = path.join(DATA_DIR, 'job_roles.csv');
 const PROFILES_JSON = path.join(DATA_DIR, 'career_profiles.json');
