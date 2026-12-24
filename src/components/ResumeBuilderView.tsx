@@ -64,7 +64,7 @@ export function ResumeBuilderView({ targetRole, catalog, onNotify }: ResumeBuild
 
     const check = (skill: string) => {
       const escaped = skill.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const rx = new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, 'i');
+      const rx = new RegExp(`(?<![a-z0-9_])${escaped}(?![a-z0-9_+#])`, 'i');
       return rx.test(blob);
     };
 
@@ -83,7 +83,7 @@ export function ResumeBuilderView({ targetRole, catalog, onNotify }: ResumeBuild
       a.href = url;
       a.download = `${data.fullName.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'resume'}.pdf`;
       a.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       onNotify('Resume PDF exported successfully.', 'success');
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'PDF export failed.', 'error');

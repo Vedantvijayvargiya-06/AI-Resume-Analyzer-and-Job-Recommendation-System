@@ -27,19 +27,24 @@ export function CareerRadarView({
 }: CareerRadarViewProps) {
   const [axes, setAxes] = useState<RadarAxis[]>([]);
   const [disclaimer, setDisclaimer] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [hoveredSkill, setHoveredSkill] = useState<{ skill: string; category: string; count: number } | null>(null);
   const [focusCategory, setFocusCategory] = useState<string>('All');
 
   useEffect(() => {
     if (!result) return;
     let active = true;
+    setError(null);
     simulateAtsApi(result, targetRole)
       .then((res) => {
         if (!active) return;
         setAxes(res.radar.axes);
         setDisclaimer(res.radar.disclaimer);
       })
-      .catch(() => undefined);
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Failed to load readiness radar data.');
+      });
     return () => {
       active = false;
     };
@@ -127,6 +132,12 @@ export function CareerRadarView({
         title="Career Readiness Radar & Skill Constellation"
         subtitle={`Computed live targeting ${targetRole}. Heuristic estimates for learning guidance only.`}
       />
+
+      {error && (
+        <div className="border border-red-500/40 bg-red-500/[0.06] px-4 py-3 text-xs text-red-700 dark:text-red-300">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-0 border border-black/10 dark:border-white/10 lg:grid-cols-12">
         <div className="border-b border-black/10 bg-white p-6 dark:border-white/10 dark:bg-[#0E0F11] lg:col-span-6 lg:border-b-0 lg:border-r">

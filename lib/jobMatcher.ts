@@ -233,7 +233,7 @@ export class JobMatcher {
     const rows = Object.entries(this.roles).map(([name, rd]) =>
       this.scoreRole(foundSkills, rd, name, weakSet)
     );
-    rows.sort((a, b) => b.score - a.score);
+    rows.sort((a, b) => b.score - a.score || b.coverage - a.coverage || a.role.localeCompare(b.role));
     return rows.map((row, idx) => ({ ...row, rank: idx + 1 }));
   }
 

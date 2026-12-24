@@ -76,7 +76,7 @@ export function AssistantView({ result, target, targetRole, aiConfigured }: Assi
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="- Helped the team with backend API bug fixes and testing.&#10;- Worked on a machine learning project using Python."
-          className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#D93800] dark:border-[#FF4F17] focus:outline-none focus:ring-1 focus:ring-[#D93800] dark:border-white/15 dark:bg-[#070708] dark:text-slate-100"
+          className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#D93800] focus:outline-none focus:ring-1 focus:ring-[#D93800] dark:border-white/15 dark:bg-[#070708] dark:text-slate-100 dark:focus:border-[#FF4F17]"
         />
         <div className="mt-4 flex justify-end">
           <button

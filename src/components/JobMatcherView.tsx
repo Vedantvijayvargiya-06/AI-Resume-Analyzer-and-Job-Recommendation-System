@@ -82,7 +82,10 @@ export function JobMatcherView({ result, aiConfigured, onOpenAnalyzer }: JobMatc
               type="file"
               accept=".pdf,.docx,.txt"
               className="hidden"
-              onChange={(e) => setJdFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => {
+                setJdFile(e.target.files?.[0] ?? null);
+                e.target.value = '';
+              }}
             />
             <button
               onClick={() => fileRef.current?.click()}
@@ -93,7 +96,10 @@ export function JobMatcherView({ result, aiConfigured, onOpenAnalyzer }: JobMatc
             </button>
             {jdFile && (
               <button
-                onClick={() => setJdFile(null)}
+                onClick={() => {
+                  setJdFile(null);
+                  if (fileRef.current) fileRef.current.value = '';
+                }}
                 className="text-xs text-slate-500 hover:text-red-600"
               >
                 Remove
@@ -109,7 +115,7 @@ export function JobMatcherView({ result, aiConfigured, onOpenAnalyzer }: JobMatc
           value={jdText}
           onChange={(e) => setJdText(e.target.value)}
           placeholder="Example:&#10;Requirements:&#10;- Strong Python, SQL and FastAPI experience&#10;- Hands-on Docker and PostgreSQL&#10;&#10;Preferred:&#10;- Experience with Kubernetes and AWS"
-          className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#D93800] dark:border-[#FF4F17] focus:outline-none focus:ring-1 focus:ring-[#D93800] disabled:opacity-50 dark:border-white/15 dark:bg-[#070708] dark:text-slate-100"
+          className="mt-3 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#D93800] focus:outline-none focus:ring-1 focus:ring-[#D93800] disabled:opacity-50 dark:border-white/15 dark:bg-[#070708] dark:text-slate-100 dark:focus:border-[#FF4F17]"
         />
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-4">

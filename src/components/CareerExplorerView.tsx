@@ -17,10 +17,16 @@ export function CareerExplorerView({ dark, targetRole }: { dark: boolean; target
   const [trackFilter, setTrackFilter] = useState('All');
 
   useEffect(() => {
+    let active = true;
     fetchIntelligenceMeta(targetRole)
-      .then((res) => setData(res.explorer))
+      .then((res) => {
+        if (active) setData(res.explorer);
+      })
       .catch(() => undefined);
-  }, [targetRole]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const tracks = ['All', 'Software Engineering', 'Data & Analytics', 'AI & ML', 'Cloud & Security'];
   const benchmarks = (data?.benchmarks ?? []).filter((b) => trackFilter === 'All' || b.track === trackFilter);
@@ -55,8 +61,8 @@ export function CareerExplorerView({ dark, targetRole }: { dark: boolean; target
                   fontSize: '12px',
                 }}
               />
-              <Bar dataKey="roleCount" name="Total roles mentioning" fill="#FF4F17" barSize={10} radius={[0, 3, 3, 0]} />
-              <Bar dataKey="coreCount" name="Required (core) count" fill="#F4F2EC" barSize={10} radius={[0, 3, 3, 0]} />
+              <Bar dataKey="roleCount" name="Total roles mentioning" fill={dark ? '#FF4F17' : '#D93800'} barSize={10} radius={[0, 3, 3, 0]} />
+              <Bar dataKey="coreCount" name="Required (core) count" fill={dark ? '#F4F2EC' : '#0C0C0D'} barSize={10} radius={[0, 3, 3, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

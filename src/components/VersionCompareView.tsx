@@ -76,7 +76,7 @@ export function VersionCompareView() {
         <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
           {mode === 'files' ? (
             <>
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-none border border-dashed border-slate-300 p-6 text-center hover:border-[#D93800] dark:border-[#FF4F17] dark:border-white/15">
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-none border border-dashed border-slate-300 p-6 text-center hover:border-[#D93800] dark:border-white/15 dark:hover:border-[#FF4F17]">
                 <UploadCloud className="h-6 w-6 text-[#D93800] dark:text-[#FF4F17]" />
                 <span className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
                   {fileA ? fileA.name : 'Select Version A (Original)'}
@@ -85,7 +85,10 @@ export function VersionCompareView() {
                   type="file"
                   accept=".pdf,.docx"
                   className="hidden"
-                  onChange={(e) => setFileA(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    setFileA(e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
                 />
               </label>
               <label className="flex cursor-pointer flex-col items-center justify-center rounded-none border border-dashed border-slate-300 p-6 text-center hover:border-[#D93800] dark:hover:border-[#FF4F17] dark:border-white/15">
@@ -97,7 +100,10 @@ export function VersionCompareView() {
                   type="file"
                   accept=".pdf,.docx"
                   className="hidden"
-                  onChange={(e) => setFileB(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    setFileB(e.target.files?.[0] ?? null);
+                    e.target.value = '';
+                  }}
                 />
               </label>
             </>

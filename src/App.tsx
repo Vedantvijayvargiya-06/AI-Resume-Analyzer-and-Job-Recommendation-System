@@ -128,7 +128,7 @@ export default function App() {
     const bestRole = res.ranking[0]?.role ?? targetRole;
     setTargetRole(bestRole);
     const entry: HistoryEntry = {
-      id: `${Date.now()}`,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       filename: res.filename,
       topRole: bestRole,
       topScore: res.ranking[0]?.score ?? 0,
@@ -136,13 +136,15 @@ export default function App() {
       qualityScore: res.quality.overall_score,
       analyzedAt: res.analyzed_at,
     };
-    const nextHistory = [entry, ...history].slice(0, 12);
-    setHistory(nextHistory);
-    try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
-    } catch {
-      // ignore storage errors
-    }
+    setHistory((prev) => {
+      const nextHistory = [entry, ...prev].slice(0, 12);
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(nextHistory));
+      } catch {
+        // ignore storage errors
+      }
+      return nextHistory;
+    });
     notify(`Analyzed ${res.filename} — ${Object.keys(res.found).length} skills detected.`, 'success');
   };
 

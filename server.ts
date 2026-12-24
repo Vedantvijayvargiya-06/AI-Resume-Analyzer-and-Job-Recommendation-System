@@ -93,21 +93,42 @@ const TextAnalyzeSchema = z.object({
 const AnalysisResultShapeSchema = z
   .object({
     filename: z.string().min(1).max(200),
-    cleaned_text: z.string(),
-    word_count: z.number(),
-    found: z.record(z.string(), z.number()),
+    preview_text: z.string().max(12000),
+    found: z.record(z.string(), z.number().finite()),
+    technical_skills: z.array(z.string()).default([]),
+    soft_skills: z.array(z.string()).default([]),
     weak: z.array(z.string()),
     by_category: z.record(z.string(), z.array(z.string())),
-    sections: z.record(z.string(), z.boolean()),
-    ranking: z.array(
-      z.object({
-        role: z.string(),
-        score: z.number(),
-        weighted_coverage: z.number(),
-        tfidf_similarity: z.number(),
-      }).passthrough()
-    ),
-    quality: z.object({ overall_score: z.number() }).passthrough(),
+    sections: z.record(z.string(), z.string()),
+    ranking: z
+      .array(
+        z
+          .object({
+            rank: z.number().optional(),
+            role: z.string().min(1),
+            score: z.number().finite(),
+            coverage: z.number().finite(),
+            cosine: z.number().finite(),
+            evidence_ratio: z.number().finite().optional(),
+            matched_core: z.array(z.string()).optional(),
+            matched_optional: z.array(z.string()).optional(),
+            partial_skills: z.array(z.string()).optional(),
+            missing_core: z.array(z.string()).optional(),
+            missing_optional: z.array(z.string()).optional(),
+          })
+          .passthrough()
+      )
+      .min(1),
+    quality: z
+      .object({
+        overall_score: z.number().finite(),
+        word_count: z.number().finite(),
+        detected_sections: z.array(z.string()).default([]),
+        missing_sections: z.array(z.string()).default([]),
+        duplicate_lines: z.array(z.string()).default([]),
+        vague_statements: z.array(z.object({ line: z.string(), suggestion: z.string() })).default([]),
+      })
+      .passthrough(),
   })
   .passthrough();
 
@@ -271,8 +292,15 @@ app.post(
             error: 'Provide both Resume A and Resume B (upload two PDF/DOCX files or paste at least 30 characters each).',
           });
         }
-        resA = analyzeText(textA, req.body?.nameA || 'resume_v1.txt');
-        resB = analyzeText(textB, req.body?.nameB || 'resume_v2.txt');
+        if (textA.length > 100000 || textB.length > 100000) {
+          return res.status(400).json({
+            error: 'Each resume draft must be under 100,000 characters.',
+          });
+        }
+        const safeNameA = typeof req.body?.nameA === 'string' && req.body.nameA.trim() ? req.body.nameA.trim().slice(0, 120) : 'resume_v1.txt';
+        const safeNameB = typeof req.body?.nameB === 'string' && req.body.nameB.trim() ? req.body.nameB.trim().slice(0, 120) : 'resume_v2.txt';
+        resA = analyzeText(textA, safeNameA);
+        resB = analyzeText(textB, safeNameB);
       }
 
       return res.json(compareResumeVersions(resA, resB));
@@ -301,25 +329,21 @@ app.post('/api/match-jd', upload.single('file'), async (req: Request, res: Respo
     let resumeFoundSkills: string[] = [];
     let resumeWeakSkills: string[] = [];
 
-    if (typeof req.body?.foundSkills === 'string') {
-      try {
-        resumeFoundSkills = JSON.parse(req.body.foundSkills);
-      } catch {
-        resumeFoundSkills = [];
+    const toStringArray = (raw: unknown): string[] => {
+      let arr: unknown = raw;
+      if (typeof raw === 'string') {
+        try {
+          arr = JSON.parse(raw);
+        } catch {
+          return [];
+        }
       }
-    } else if (Array.isArray(req.body?.foundSkills)) {
-      resumeFoundSkills = req.body.foundSkills;
-    }
+      if (!Array.isArray(arr)) return [];
+      return arr.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).slice(0, 200);
+    };
 
-    if (typeof req.body?.weakSkills === 'string') {
-      try {
-        resumeWeakSkills = JSON.parse(req.body.weakSkills);
-      } catch {
-        resumeWeakSkills = [];
-      }
-    } else if (Array.isArray(req.body?.weakSkills)) {
-      resumeWeakSkills = req.body.weakSkills;
-    }
+    resumeFoundSkills = toStringArray(req.body?.foundSkills);
+    resumeWeakSkills = toStringArray(req.body?.weakSkills);
 
     if (req.file) {
       const [ok, message] = validateFile(req.file.originalname, req.file.size, MAX_MB, ALLOWED_JD_EXTENSIONS);

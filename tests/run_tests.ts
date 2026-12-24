@@ -389,6 +389,247 @@ async function run() {
     }
   });
 
+  await check('REGRESSION: real AnalysisResult from /api/analyze passes through target, ATS, PDF & TXT endpoints', async () => {
+    process.env.VERCEL = '1';
+    const { default: app } = await import('../server.js');
+    const server = await new Promise<import('node:http').Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const addr = server.address() as { port: number };
+      const base = `http://127.0.0.1:${addr.port}`;
+
+      // 1. Analyze via multipart PDF upload with unusual filename
+      const pdfBuf = await createSyntheticPdfBuffer([
+        'SUMMARY',
+        'Data Scientist skilled in Python, SQL, Machine Learning, Pandas, Statistics, Docker and Git.',
+        'SKILLS',
+        'Python, SQL, Machine Learning, Pandas, NumPy, Scikit-learn, Statistics, Docker, Git, Communication',
+        'EXPERIENCE',
+        'Built ML forecasting pipelines in Python and Pandas, reducing error by 18% across 50k rows.',
+        'PROJECTS',
+        'Engineered SQL analytics dashboards and deployed scikit-learn models using Docker.',
+        'EDUCATION',
+        'B.S. Data Science',
+      ]);
+      const form = new FormData();
+      form.append(
+        'file',
+        new Blob([new Uint8Array(pdfBuf)], { type: 'application/pdf' }),
+        "my resume (v2) 'final' — 2026.pdf"
+      );
+      const analyzeRes = await fetch(`${base}/api/analyze`, { method: 'POST', body: form });
+      assert.equal(analyzeRes.status, 200, `/api/analyze PDF upload failed: ${analyzeRes.status}`);
+      const analysisResult = await analyzeRes.json() as { ranking: Array<{ role: string }>; filename: string };
+      assert.ok(analysisResult.ranking.length === 15);
+      const role = analysisResult.ranking[0].role;
+
+      // 2. /api/analyze-target
+      const targetRes = await fetch(`${base}/api/analyze-target`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result: analysisResult, role }),
+      });
+      assert.equal(targetRes.status, 200, `/api/analyze-target rejected valid result: ${await targetRes.clone().text()}`);
+      const targetData = await targetRes.json() as { role: string; score: number };
+      assert.equal(targetData.role, role);
+      assert.ok(typeof targetData.score === 'number');
+
+      // 3. /api/ats-simulate
+      const atsRes = await fetch(`${base}/api/ats-simulate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result: analysisResult, role }),
+      });
+      assert.equal(atsRes.status, 200, `/api/ats-simulate rejected valid result: ${await atsRes.clone().text()}`);
+      const atsData = await atsRes.json() as { ats: { overall_score: number }; radar: { axes: unknown[] } };
+      assert.ok(atsData.ats.overall_score >= 0 && atsData.ats.overall_score <= 100);
+      assert.equal(atsData.radar.axes.length, 7);
+
+      // 4. /api/report/txt
+      const txtRes = await fetch(`${base}/api/report/txt`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result: analysisResult, role }),
+      });
+      assert.equal(txtRes.status, 200, `/api/report/txt rejected valid result`);
+      const txtBody = await txtRes.text();
+      assert.ok(txtBody.includes('CAREERLENS AI - RESUME ANALYSIS REPORT'));
+
+      // 5. /api/report/pdf
+      const pdfRes = await fetch(`${base}/api/report/pdf`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ result: analysisResult, role }),
+      });
+      assert.equal(pdfRes.status, 200, `/api/report/pdf rejected valid result`);
+      const reportBytes = Buffer.from(await pdfRes.arrayBuffer());
+      assert.equal(reportBytes.subarray(0, 5).toString('utf-8'), '%PDF-');
+      assert.ok(reportBytes.length > 2000);
+    } finally {
+      delete process.env.VERCEL;
+      server.close();
+    }
+  });
+
+  await check('HTTP roundtrip tests cover roles, meta, projects, match-jd (malformed skills), compare, builder PDF & corrupted DOCX', async () => {
+    process.env.VERCEL = '1';
+    const { default: app } = await import('../server.js');
+    const server = await new Promise<import('node:http').Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const addr = server.address() as { port: number };
+      const base = `http://127.0.0.1:${addr.port}`;
+
+      // /api/roles & /api/intelligence/meta
+      const rolesRes = await fetch(`${base}/api/roles`);
+      assert.equal(rolesRes.status, 200);
+      const rolesJson = await rolesRes.json() as { roles: unknown[] };
+      assert.equal(rolesJson.roles.length, 15);
+
+      const metaRes = await fetch(`${base}/api/intelligence/meta?role=Backend%20Developer`);
+      assert.equal(metaRes.status, 200);
+      const metaJson = await metaRes.json() as { graph: { nodes: unknown[] }; questions: unknown[] };
+      assert.equal(metaJson.graph.nodes.length, 15);
+      assert.equal(metaJson.questions.length, 5);
+
+      // /api/projects/recommend
+      const projRes = await fetch(`${base}/api/projects/recommend`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role: 'Data Scientist', foundSkills: ['Python'], missingCore: ['PyTorch', 'Docker'], level: 'Beginner' }),
+      });
+      assert.equal(projRes.status, 200);
+      const projJson = await projRes.json() as { projects: unknown[] };
+      assert.ok(projJson.projects.length >= 2);
+
+      // /api/match-jd with non-array JSON foundSkills (must not crash)
+      const jdRes = await fetch(`${base}/api/match-jd`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          foundSkills: '"not-an-array"',
+          weakSkills: [123, null],
+          jobDescription: 'Requirements: Python, SQL, FastAPI, Docker, PostgreSQL. Preferred: AWS, Kubernetes.',
+        }),
+      });
+      assert.equal(jdRes.status, 200);
+      const jdJson = await jdRes.json() as { match: { required_skills: string[] } };
+      assert.ok(jdJson.match.required_skills.includes('Python'));
+
+      // /api/compare-resumes text boundary (>100k chars rejected with 400)
+      const hugeRes = await fetch(`${base}/api/compare-resumes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ textA: 'a'.repeat(100050), textB: 'Valid second resume text with Python and SQL skills.' }),
+      });
+      assert.equal(hugeRes.status, 400);
+
+      // /api/compare-resumes valid text pair
+      const cmpRes = await fetch(`${base}/api/compare-resumes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          textA: 'SUMMARY\nJunior dev.\nSKILLS\nPython, Git\nPROJECTS\nCLI app.',
+          textB: 'SUMMARY\nBackend dev.\nSKILLS\nPython, FastAPI, Docker, SQL, Git\nEXPERIENCE\nBuilt APIs with FastAPI.',
+          nameA: 12345, // non-string name must safely fall back
+          nameB: 'v2.txt',
+        }),
+      });
+      assert.equal(cmpRes.status, 200);
+      const cmpJson = await cmpRes.json() as { fileA: string; added_skills: string[] };
+      assert.equal(cmpJson.fileA, 'resume_v1.txt');
+      assert.ok(cmpJson.added_skills.includes('FastAPI'));
+
+      // /api/builder/pdf
+      const builderRes = await fetch(`${base}/api/builder/pdf`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ template: 'modern', fullName: 'Jordan Lee', skills: 'Python, SQL, Docker' }),
+      });
+      assert.equal(builderRes.status, 200);
+      const builderPdf = Buffer.from(await builderRes.arrayBuffer());
+      assert.equal(builderPdf.subarray(0, 5).toString('utf-8'), '%PDF-');
+
+      // Corrupted DOCX upload rejected with 400
+      const docxForm = new FormData();
+      docxForm.append('file', new Blob([Buffer.from('not a zip docx')], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'broken.docx');
+      const badDocxRes = await fetch(`${base}/api/analyze`, { method: 'POST', body: docxForm });
+      assert.equal(badDocxRes.status, 400);
+
+      // Empty & overly short text rejected with 400
+      const shortRes = await fetch(`${base}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'too short' }),
+      });
+      assert.equal(shortRes.status, 400);
+
+      // Unknown sampleId returns 404
+      const missingSample = await fetch(`${base}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sampleId: 'does-not-exist' }),
+      });
+      assert.equal(missingSample.status, 404);
+    } finally {
+      delete process.env.VERCEL;
+      server.close();
+    }
+  });
+
+  await check('Deterministic tie-breaking in rankRoles & ultra-long filename PDF report safety', async () => {
+    const matcher = getMatcher();
+    const run1 = matcher.rankRoles([]);
+    const run2 = matcher.rankRoles([]);
+    assert.deepEqual(
+      run1.map((r) => r.role),
+      run2.map((r) => r.role),
+      'Zero-skill ranking must be deterministically sorted'
+    );
+    const sample = getSampleResumes()[0];
+    const res = analyzeText(sample.text, 'a_very_long_resume_filename_with_many_segments_'.repeat(4) + '.pdf');
+    const target = targetAnalysis(res, 'Data Scientist');
+    const pdf = await generatePdfReportBuffer(res, target);
+    assert.equal(pdf.subarray(0, 5).toString('utf-8'), '%PDF-');
+  });
+
+  await check('AI rate limiter enforces HTTP 429 after 25 requests per minute', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    process.env.VERCEL = '1';
+    const { default: app } = await import('../server.js');
+    const server = await new Promise<import('node:http').Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const addr = server.address() as { port: number };
+      const base = `http://127.0.0.1:${addr.port}`;
+      let saw429 = false;
+      for (let i = 0; i < 27; i++) {
+        const r = await fetch(`${base}/api/ai/copilot`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Forwarded-For': '203.0.113.99',
+          },
+          body: JSON.stringify({ question: 'Which career should I pick?' }),
+        });
+        if (r.status === 429) {
+          saw429 = true;
+          break;
+        }
+        assert.equal(r.status, 200);
+      }
+      assert.equal(saw429, true, 'Expected HTTP 429 after exceeding 25 requests/minute');
+    } finally {
+      if (prevKey) process.env.GEMINI_API_KEY = prevKey;
+      delete process.env.VERCEL;
+      server.close();
+    }
+  });
+
   console.log(`\nALL ${passed} TESTS PASSED.`);
 }
 

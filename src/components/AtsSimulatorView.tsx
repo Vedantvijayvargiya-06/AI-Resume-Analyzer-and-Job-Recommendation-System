@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, AlertTriangle, XCircle } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, AlertTriangle, XCircle, AlertCircle } from 'lucide-react';
 import { simulateAtsApi } from '../lib/api';
 import { AnimatedCounter, SectionHeading } from './ui/MotionPrimitives';
 import type { AnalysisResult, AtsSimulationResult } from '../types';
@@ -14,21 +14,29 @@ export function AtsSimulatorView({ result, targetRole, onOpenAnalyzer }: AtsSimu
   const [jdText, setJdText] = useState('');
   const [ats, setAts] = useState<AtsSimulationResult | null>(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const reqIdRef = useRef(0);
 
   const runSimulation = async (jd?: string) => {
     if (!result) return;
+    const reqId = ++reqIdRef.current;
+    setError(null);
     setLoading(true);
     try {
       const res = await simulateAtsApi(result, targetRole, jd);
-      setAts(res.ats);
+      if (reqId === reqIdRef.current) setAts(res.ats);
+    } catch (err) {
+      if (reqId === reqIdRef.current) {
+        setError(err instanceof Error ? err.message : 'ATS simulation failed. Please retry.');
+      }
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) setLoading(false);
     }
   };
 
   useEffect(() => {
     if (result) {
-      runSimulation(jdText || undefined);
+      void runSimulation(jdText || undefined);
     }
   }, [result, targetRole]);
 
@@ -85,6 +93,13 @@ export function AtsSimulatorView({ result, targetRole, onOpenAnalyzer }: AtsSimu
           </button>
         </div>
       </div>
+
+      {error && (
+        <div className="flex items-start gap-2.5 border border-red-500/40 bg-red-500/[0.06] px-4 py-3 text-xs text-red-700 dark:text-red-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {ats && (
         <>

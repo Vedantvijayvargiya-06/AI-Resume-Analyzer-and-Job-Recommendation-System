@@ -21,6 +21,7 @@ export function RoadmapView({
 }: RoadmapViewProps) {
   const [coach, setCoach] = useState<AiEnvelope<RoadmapCoachPayload> | null>(null);
   const [loadingCoach, setLoadingCoach] = useState(false);
+  const [coachError, setCoachError] = useState<string | null>(null);
 
   if (!target) {
     return (
@@ -47,11 +48,14 @@ export function RoadmapView({
   const pct = total > 0 ? Math.round((doneCount / total) * 100) : 100;
 
   const handleLoadCoach = async () => {
+    setCoachError(null);
     setLoadingCoach(true);
     try {
       const missing = target.roadmap.map((r) => r.skill);
       const res = await fetchRoadmapGuide(target.role, missing);
       setCoach(res);
+    } catch (err) {
+      setCoachError(err instanceof Error ? err.message : 'Could not load study strategy right now.');
     } finally {
       setLoadingCoach(false);
     }
@@ -91,6 +95,12 @@ export function RoadmapView({
           />
         </div>
       </div>
+
+      {coachError && (
+        <div className="border border-red-500/40 bg-red-500/[0.06] px-4 py-3 text-xs text-red-700 dark:text-red-300">
+          {coachError}
+        </div>
+      )}
 
       {coach && (
         <div className="border border-black/10 bg-[#FAF9F6] p-6 dark:border-white/10 dark:bg-[#0B0C0E]">

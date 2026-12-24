@@ -291,6 +291,7 @@ export interface ChatMessage {
   content: string;
   source?: 'gemini' | 'rule-based-fallback';
   notice?: string;
+  isError?: boolean;
 }
 
 export interface BuilderResumeData {

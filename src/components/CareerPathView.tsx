@@ -54,13 +54,18 @@ export function CareerPathView({ targetRole, catalog, onSelectTargetRole }: Care
   const [routeGoal, setRouteGoal] = useState<string>(targetRole);
 
   useEffect(() => {
-    fetchIntelligenceMeta(selectedRole)
+    let active = true;
+    fetchIntelligenceMeta(targetRole)
       .then((res) => {
+        if (!active) return;
         setNodes(res.graph.nodes);
         setEdges(res.graph.edges);
       })
       .catch(() => undefined);
-  }, [selectedRole]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const routeEdges = useMemo(
     () => findShortestPath(edges, routeStart, routeGoal),

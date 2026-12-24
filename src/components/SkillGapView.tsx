@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -33,6 +33,10 @@ export function SkillGapView({
 }: SkillGapViewProps) {
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [simulated, setSimulated] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setSimulated({});
+  }, [result?.filename, target?.role]);
 
   const sim = useMemo(() => {
     if (!target) {

@@ -16,14 +16,23 @@ export function InterviewStudioView({ targetRole }: InterviewStudioViewProps) {
   const [evaluation, setEvaluation] = useState<AiEnvelope<InterviewEvalPayload> | null>(null);
 
   useEffect(() => {
+    let active = true;
+    setError(null);
     fetchIntelligenceMeta(targetRole)
       .then((res) => {
+        if (!active) return;
         setQuestions(res.questions);
         setSelectedId(res.questions[0]?.id ?? '');
         setEvaluation(null);
         setAnswer('');
       })
-      .catch(() => undefined);
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : 'Failed to load interview question bank.');
+      });
+    return () => {
+      active = false;
+    };
   }, [targetRole]);
 
   const activeQ = questions.find((q) => q.id === selectedId) ?? questions[0];

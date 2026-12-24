@@ -19,10 +19,16 @@ export function ReportView({ result, target, onOpenAnalyzer }: ReportViewProps) 
     let active = true;
     downloadTextReport(result, target.role)
       .then((txt) => {
-        if (active) setPreview(txt);
+        if (active) {
+          setPreview(txt);
+          setError(null);
+        }
       })
-      .catch(() => {
-        if (active) setPreview('');
+      .catch((err) => {
+        if (active) {
+          setPreview('');
+          setError(err instanceof Error ? err.message : 'Could not generate report preview.');
+        }
       });
     return () => {
       active = false;
@@ -58,7 +64,7 @@ export function ReportView({ result, target, onOpenAnalyzer }: ReportViewProps) 
       a.href = url;
       a.download = `careerlens_report_${target.role.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.pdf`;
       a.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'PDF generation failed.');
     } finally {
@@ -74,7 +80,7 @@ export function ReportView({ result, target, onOpenAnalyzer }: ReportViewProps) 
     a.href = url;
     a.download = 'careerlens_analysis_report.txt';
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
@@ -120,7 +126,7 @@ export function ReportView({ result, target, onOpenAnalyzer }: ReportViewProps) 
           Text report preview
         </h2>
         <pre className="mt-3 max-h-[520px] overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-800 dark:border-white/10 dark:bg-[#070708] dark:text-slate-200">
-          {preview || 'Generating preview...'}
+          {preview || (error ? 'Preview unavailable — see error above.' : 'Generating preview...')}
         </pre>
       </div>
     </div>

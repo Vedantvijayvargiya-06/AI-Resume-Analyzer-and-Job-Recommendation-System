@@ -14,12 +14,15 @@ export function generatePdfReportBuffer(
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const indigo = '#4F46E5';
-    const slate900 = '#0F172A';
-    const slate600 = '#475569';
-    const slate200 = '#E2E8F0';
-    const emerald = '#16A34A';
-    const amber = '#D97706';
+    const vermilion = '#D93800';
+    const signalOrange = '#FF4F17';
+    const obsidian = '#070708';
+    const ink = '#0C0C0D';
+    const muted = '#585A60';
+    const border = '#D4D2CC';
+    const paper = '#FAF9F6';
+    const emerald = '#15803D';
+    const amber = '#B45309';
     const pageWidth = doc.page.width - 92;
 
     const ensureSpace = (needed: number) => {
@@ -31,24 +34,28 @@ export function generatePdfReportBuffer(
     const drawSectionHeading = (title: string) => {
       ensureSpace(44);
       doc.moveDown(0.9);
-      doc.font('Helvetica-Bold').fontSize(13).fillColor(slate900).text(title);
-      doc.moveTo(46, doc.y + 3).lineTo(46 + pageWidth, doc.y + 3).lineWidth(0.75).strokeColor(slate200).stroke();
+      doc.font('Helvetica-Bold').fontSize(13).fillColor(ink).text(title);
+      doc.moveTo(46, doc.y + 3).lineTo(46 + pageWidth, doc.y + 3).lineWidth(0.75).strokeColor(border).stroke();
       doc.moveDown(0.6);
     };
 
     // Header band
-    doc.rect(0, 0, doc.page.width, 96).fill(slate900);
-    doc.font('Helvetica-Bold').fontSize(20).fillColor('#FFFFFF').text('CareerLens AI', 46, 28);
+    doc.rect(0, 0, doc.page.width, 96).fill(obsidian);
+    doc.rect(0, 93, doc.page.width, 3).fill(signalOrange);
+    doc.font('Helvetica-Bold').fontSize(20).fillColor('#F4F2EC').text('CareerLens AI', 46, 26);
     doc
       .font('Helvetica')
       .fontSize(10.5)
-      .fillColor('#CBD5E1')
-      .text('Career Intelligence & Resume Analysis Report', 46, 54);
+      .fillColor(signalOrange)
+      .text('Career Intelligence & Resume Analysis Report', 46, 52);
     doc
       .font('Helvetica')
       .fontSize(9)
-      .fillColor('#94A3B8')
-      .text(`Generated ${new Date().toISOString().slice(0, 10)}  |  File: ${result.filename}`, 46, 72);
+      .fillColor('#C5C7CD')
+      .text(`Generated ${new Date().toISOString().slice(0, 10)}  |  File: ${result.filename}`, 46, 70, {
+        width: pageWidth,
+        ellipsis: true,
+      });
 
     doc.y = 114;
 
@@ -63,10 +70,10 @@ export function generatePdfReportBuffer(
     const startY = doc.y;
     kpis.forEach((k, i) => {
       const x = 46 + i * (cardW + 8);
-      doc.roundedRect(x, startY, cardW, 64, 6).lineWidth(0.75).strokeColor(slate200).fillAndStroke('#F8FAFC', slate200);
-      doc.font('Helvetica').fontSize(8).fillColor(slate600).text(k.label, x + 10, startY + 10, { width: cardW - 20 });
-      doc.font('Helvetica-Bold').fontSize(16).fillColor(indigo).text(k.value, x + 10, startY + 24, { width: cardW - 20 });
-      doc.font('Helvetica').fontSize(7.5).fillColor(slate600).text(k.sub, x + 10, startY + 46, { width: cardW - 20, ellipsis: true });
+      doc.roundedRect(x, startY, cardW, 64, 2).lineWidth(0.75).strokeColor(border).fillAndStroke(paper, border);
+      doc.font('Helvetica').fontSize(8).fillColor(muted).text(k.label, x + 10, startY + 10, { width: cardW - 20 });
+      doc.font('Helvetica-Bold').fontSize(16).fillColor(vermilion).text(k.value, x + 10, startY + 24, { width: cardW - 20 });
+      doc.font('Helvetica').fontSize(7.5).fillColor(muted).text(k.sub, x + 10, startY + 46, { width: cardW - 20, ellipsis: true });
     });
     doc.y = startY + 78;
 
@@ -76,18 +83,18 @@ export function generatePdfReportBuffer(
     top5.forEach((r) => {
       ensureSpace(26);
       const rowY = doc.y;
-      doc.font('Helvetica-Bold').fontSize(9.5).fillColor(slate900).text(`${r.rank}. ${r.role}`, 46, rowY, { width: 165 });
+      doc.font('Helvetica-Bold').fontSize(9.5).fillColor(ink).text(`${r.rank}. ${r.role}`, 46, rowY, { width: 165, ellipsis: true });
       const barX = 216;
       const barW = pageWidth - 220;
-      doc.roundedRect(barX, rowY + 2, barW, 11, 3).fill('#E2E8F0');
-      const fillW = Math.max(4, (Math.min(100, r.score) / 100) * barW);
-      doc.roundedRect(barX, rowY + 2, fillW, 11, 3).fill(r.role === target.role ? indigo : '#0891B2');
+      doc.rect(barX, rowY + 2, barW, 11).fill('#E5E3DC');
+      const fillW = Math.max(4, (Math.min(100, Math.max(0, r.score)) / 100) * barW);
+      doc.rect(barX, rowY + 2, fillW, 11).fill(r.role === target.role ? vermilion : ink);
       doc
         .font('Helvetica-Bold')
         .fontSize(9)
-        .fillColor(slate900)
+        .fillColor(ink)
         .text(`${r.score.toFixed(1)}%`, barX + barW + 8, rowY, { width: 42, align: 'right' });
-      doc.font('Helvetica').fontSize(7.5).fillColor(slate600).text(
+      doc.font('Helvetica').fontSize(7.5).fillColor(muted).text(
         `Coverage ${r.coverage.toFixed(1)}%  |  TF-IDF Cosine ${r.cosine.toFixed(1)}%`,
         barX,
         rowY + 15
@@ -97,7 +104,7 @@ export function generatePdfReportBuffer(
     doc
       .font('Helvetica')
       .fontSize(8)
-      .fillColor(slate600)
+      .fillColor(muted)
       .text('Formula: 60% weighted skill coverage (core skills count 2x) + 40% TF-IDF cosine similarity.', 46, doc.y + 2);
 
     // Extracted Skills by Category
@@ -107,10 +114,10 @@ export function generatePdfReportBuffer(
       doc
         .font('Helvetica-Bold')
         .fontSize(9)
-        .fillColor(slate900)
+        .fillColor(ink)
         .text(`${cat}: `, { continued: true })
         .font('Helvetica')
-        .fillColor(slate600)
+        .fillColor(muted)
         .text(skills.join(', '));
       doc.moveDown(0.25);
     }
@@ -120,8 +127,8 @@ export function generatePdfReportBuffer(
     const gapBlocks = [
       { title: 'Matched Skills', items: target.matched, color: emerald },
       { title: 'Partially Matched (Needs Project Evidence)', items: target.weak, color: amber },
-      { title: 'Missing Core Skills', items: target.missing_core, color: '#DC2626' },
-      { title: 'Missing Nice-to-Have Skills', items: target.missing_optional, color: slate600 },
+      { title: 'Missing Core Skills', items: target.missing_core, color: vermilion },
+      { title: 'Missing Nice-to-Have Skills', items: target.missing_optional, color: muted },
     ];
     for (const block of gapBlocks) {
       ensureSpace(28);
@@ -129,7 +136,7 @@ export function generatePdfReportBuffer(
       doc
         .font('Helvetica')
         .fontSize(9)
-        .fillColor(slate600)
+        .fillColor(muted)
         .text(block.items.length > 0 ? block.items.join(', ') : 'None');
       doc.moveDown(0.4);
     }
@@ -145,17 +152,17 @@ export function generatePdfReportBuffer(
         doc
           .font('Helvetica-Bold')
           .fontSize(9)
-          .fillColor(indigo)
-          .text(`${item.weeks}  ·  ${item.skill} (${item.priority}, ~${item.hours}h)`, 46, y);
+          .fillColor(vermilion)
+          .text(`${item.weeks}  ·  ${item.skill} (${item.priority}, ~${item.hours}h)`, 46, y, { width: pageWidth });
         doc
           .font('Helvetica')
           .fontSize(8.5)
-          .fillColor(slate900)
-          .text(`Topic: ${item.topic}`, 46, y + 12, { width: pageWidth });
+          .fillColor(ink)
+          .text(`Topic: ${item.topic}`, 46, doc.y + 2, { width: pageWidth });
         doc
           .font('Helvetica')
           .fontSize(8.5)
-          .fillColor(slate600)
+          .fillColor(muted)
           .text(`Practice: ${item.practice}  |  Milestone: ${item.milestone}`, 46, doc.y + 1, {
             width: pageWidth,
           });
@@ -168,27 +175,28 @@ export function generatePdfReportBuffer(
     doc
       .font('Helvetica')
       .fontSize(9)
-      .fillColor(slate600)
+      .fillColor(muted)
       .text(
         `Detected sections: ${result.quality.detected_sections.join(', ') || 'None'}  |  ` +
-          `Missing sections: ${result.quality.missing_sections.join(', ') || 'None'}`
+          `Missing sections: ${result.quality.missing_sections.join(', ') || 'None'}`,
+        { width: pageWidth }
       );
     doc.moveDown(0.4);
     for (const tip of target.tips) {
       ensureSpace(18);
-      doc.font('Helvetica').fontSize(9).fillColor(slate900).text(`•  ${tip}`, { width: pageWidth });
+      doc.font('Helvetica').fontSize(9).fillColor(ink).text(`•  ${tip}`, { width: pageWidth });
       doc.moveDown(0.2);
     }
 
-    // Responsible AI Disclaimer Footer
-    ensureSpace(48);
+    // Responsible AI Disclaimer Footer (dynamic height so text never overflows)
+    const noticeText = `Responsible AI Notice: ${DISCLAIMER}`;
+    doc.font('Helvetica').fontSize(7.5);
+    const noticeBoxH = Math.max(36, Math.ceil(doc.heightOfString(noticeText, { width: pageWidth - 20 })) + 18);
+    ensureSpace(noticeBoxH + 16);
     doc.moveDown(1);
-    doc.rect(46, doc.y, pageWidth, 42).fill('#F1F5F9');
-    doc
-      .font('Helvetica')
-      .fontSize(7.5)
-      .fillColor(slate600)
-      .text(`Responsible AI Notice: ${DISCLAIMER}`, 56, doc.y + 10, { width: pageWidth - 20 });
+    const boxY = doc.y;
+    doc.rect(46, boxY, pageWidth, noticeBoxH).lineWidth(0.5).strokeColor(border).fillAndStroke(paper, border);
+    doc.font('Helvetica').fontSize(7.5).fillColor(muted).text(noticeText, 56, boxY + 9, { width: pageWidth - 20 });
 
     doc.end();
   });

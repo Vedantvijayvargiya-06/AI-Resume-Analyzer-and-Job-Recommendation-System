@@ -46,15 +46,16 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
   const ask = async (question: string) => {
     const trimmed = question.trim();
     if (!trimmed || loading) return;
-    const userMsg: ChatMessage = { id: `u-${Date.now()}`, role: 'user', content: trimmed };
+    const uid = (prefix: string) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const userMsg: ChatMessage = { id: uid('u'), role: 'user', content: trimmed };
     const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setLoading(true);
     try {
       const res = await sendCopilotMessage({
         question: trimmed,
-        history: nextHistory.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+        history: nextHistory.filter((m) => !m.isError).slice(-6).map((m) => ({ role: m.role, content: m.content })),
         resumeContext: result
           ? {
               targetRole,
@@ -69,7 +70,7 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
       setMessages((prev) => [
         ...prev,
         {
-          id: `a-${Date.now()}`,
+          id: uid('a'),
           role: 'assistant',
           content: res.data.reply,
           source: res.source,
@@ -80,9 +81,10 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
       setMessages((prev) => [
         ...prev,
         {
-          id: `e-${Date.now()}`,
+          id: uid('e'),
           role: 'assistant',
           content: err instanceof Error ? err.message : 'Something went wrong. Please retry.',
+          isError: true,
         },
       ]);
     } finally {
@@ -149,10 +151,14 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
                   className={`max-w-[85%] px-5 py-3.5 ${
                     m.role === 'user'
                       ? 'bg-[#0C0C0D] text-sm text-[#F4F2EC] dark:bg-[#F4F2EC] dark:text-[#070708]'
-                      : 'border border-black/10 bg-[#FAF9F6] dark:border-white/10 dark:bg-[#070708]'
+                      : m.isError
+                        ? 'border border-red-500/40 bg-red-500/[0.06] text-sm text-red-700 dark:text-red-300'
+                        : 'border border-black/10 bg-[#FAF9F6] dark:border-white/10 dark:bg-[#070708]'
                   }`}
                 >
                   {m.role === 'user' ? (
+                    <p>{m.content}</p>
+                  ) : m.isError ? (
                     <p>{m.content}</p>
                   ) : (
                     <>
