@@ -15,9 +15,11 @@ export function validateFile(
 ): [boolean, string] {
   const ext = path.extname(filename).toLowerCase();
   if (!allowed.has(ext)) {
-    const allowedList = Array.from(allowed)
-      .map((e) => e.replace('.', '').toUpperCase())
-      .join(', ');
+    const exts = Array.from(allowed).map((e) => e.replace('.', '').toUpperCase());
+    const allowedList =
+      exts.length <= 1
+        ? exts[0] ?? 'valid'
+        : `${exts.slice(0, -1).join(', ')} or ${exts[exts.length - 1]}`;
     return [false, `Unsupported file type '${ext || 'unknown'}'. Please upload a ${allowedList} file.`];
   }
   if (sizeBytes <= 0) {

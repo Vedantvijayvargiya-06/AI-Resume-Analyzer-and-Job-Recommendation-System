@@ -89,10 +89,40 @@ export interface AiEnvelope<T> {
   data: T;
 }
 
+const GEMINI_TIMEOUT_MS = 12_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number = GEMINI_TIMEOUT_MS): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Gemini API request timed out.')), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+function parseJsonLoose(raw: string): unknown {
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
+
 function classifyGeminiError(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
-  if (/403|PERMISSION_DENIED|API_KEY_INVALID|400/i.test(msg)) {
-    return 'Gemini API rejected the request. Check your GEMINI_API_KEY in Settings > Secrets.';
+  if (/timed out|ETIMEDOUT|AbortError/i.test(msg)) {
+    return 'Gemini took too long to respond. Showing deterministic rule-based guidance instead.';
+  }
+  if (/403|PERMISSION_DENIED|API_KEY_INVALID|INVALID_ARGUMENT/i.test(msg)) {
+    return 'Gemini API rejected the request. Check that GEMINI_API_KEY is valid in your server environment.';
   }
   if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(msg)) {
     return 'Gemini API rate limit or quota reached. Showing deterministic rule-based guidance instead.';
@@ -166,13 +196,15 @@ export async function generateResumeFeedback(params: {
   }
 
   try {
-    const interaction = await client.interactions.create({
-      model: MODEL,
-      store: false,
-      system_instruction:
-        'You are a careful, honest career writing coach. Redacted resume text is supplied below. ' +
-        'STRICT RULES: Never invent experience, degrees, employers, metrics, projects or certifications not present in the input. ' +
-        'Clearly distinguish suggested wording from verified facts. Return concise, practical JSON matching the requested schema.',
+    const interaction = await withTimeout(
+      client.interactions.create({
+        model: MODEL,
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        system_instruction:
+          'You are a careful, honest career writing coach. Redacted resume text is supplied below. ' +
+          'STRICT RULES: Never invent experience, degrees, employers, metrics, projects or certifications not present in the input. ' +
+          'Clearly distinguish suggested wording from verified facts. Return concise, practical JSON matching the requested schema.',
       input:
         `Target role: ${params.targetRole}\n` +
         `Missing core skills for context (do NOT claim the candidate has them): ${params.missingCore.join(', ') || 'none'}\n` +
@@ -230,14 +262,15 @@ export async function generateResumeFeedback(params: {
           ],
         },
       },
-    });
+      })
+    );
 
     const rawJson = interaction.output_text?.trim();
     if (!rawJson) throw new Error('Empty response from Gemini.');
     return {
       source: 'gemini',
       model: MODEL,
-      data: FeedbackSchema.parse(JSON.parse(rawJson)),
+      data: FeedbackSchema.parse(parseJsonLoose(rawJson)),
     };
   } catch (err) {
     return {
@@ -287,12 +320,14 @@ export async function generateJdInsights(params: {
 
   try {
     const safeJd = redactPersonalInfo(params.jdText).slice(0, 5000);
-    const interaction = await client.interactions.create({
-      model: MODEL,
-      store: false,
-      system_instruction:
-        'You are a careful hiring-readiness advisor. Analyze the job description and deterministic skill overlap. ' +
-        'Never invent candidate qualifications or guarantee hiring outcomes. Return valid JSON matching the schema.',
+    const interaction = await withTimeout(
+      client.interactions.create({
+        model: MODEL,
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        system_instruction:
+          'You are a careful hiring-readiness advisor. Analyze the job description and deterministic skill overlap. ' +
+          'Never invent candidate qualifications or guarantee hiring outcomes. Return valid JSON matching the schema.',
       input:
         `Matched required skills: ${params.matchedRequired.join(', ') || 'none'}\n` +
         `Missing required skills: ${params.missingRequired.join(', ') || 'none'}\n` +
@@ -312,14 +347,15 @@ export async function generateJdInsights(params: {
           required: ['roleSummary', 'fitObservations', 'interviewFocusAreas', 'tailoringSuggestions'],
         },
       },
-    });
+      })
+    );
 
     const rawJson = interaction.output_text?.trim();
     if (!rawJson) throw new Error('Empty response from Gemini.');
     return {
       source: 'gemini',
       model: MODEL,
-      data: JdInsightSchema.parse(JSON.parse(rawJson)),
+      data: JdInsightSchema.parse(parseJsonLoose(rawJson)),
     };
   } catch (err) {
     return {
@@ -356,11 +392,13 @@ export async function generateRoadmapExplanation(params: {
   }
 
   try {
-    const interaction = await client.interactions.create({
-      model: MODEL,
-      store: false,
-      system_instruction:
-        'You are a practical technical mentor. Explain why these missing skills matter for the target role and propose one realistic portfolio capstone project. Never guarantee employment.',
+    const interaction = await withTimeout(
+      client.interactions.create({
+        model: MODEL,
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        system_instruction:
+          'You are a practical technical mentor. Explain why these missing skills matter for the target role and propose one realistic portfolio capstone project. Never guarantee employment.',
       input: `Target role: ${params.role}\nMissing skills to learn: ${skills.join(', ')}`,
       response_format: {
         type: 'text',
@@ -385,14 +423,15 @@ export async function generateRoadmapExplanation(params: {
           required: ['strategyOverview', 'priorityExplanation', 'capstoneIdea'],
         },
       },
-    });
+      })
+    );
 
     const rawJson = interaction.output_text?.trim();
     if (!rawJson) throw new Error('Empty response from Gemini.');
     return {
       source: 'gemini',
       model: MODEL,
-      data: RoadmapCoachSchema.parse(JSON.parse(rawJson)),
+      data: RoadmapCoachSchema.parse(parseJsonLoose(rawJson)),
     };
   } catch (err) {
     return {
@@ -506,13 +545,16 @@ export async function chatWithCopilot(params: {
       .map((m) => `${m.role === 'user' ? 'User' : 'Copilot'}: ${redactPersonalInfo(m.content).slice(0, 600)}`)
       .join('\n');
 
-    const interaction = await client.interactions.create({
-      model: MODEL,
-      store: false,
-      system_instruction:
-        'You are CareerLens Copilot, a crisp, honest technical career mentor. Use Markdown formatting with short headings, bullet points, and inline code where useful. Never fabricate candidate credentials, employers, metrics, or guaranteed job offers. Rely strictly on the provided analysis context when referring to the candidate.',
-      input: `${contextBlock}\n\nRecent conversation:\n${recentHistory}\n\nUser question: ${safeQ}`,
-    });
+    const interaction = await withTimeout(
+      client.interactions.create({
+        model: MODEL,
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        system_instruction:
+          'You are CareerLens Copilot, a crisp, honest technical career mentor. Use Markdown formatting with short headings, bullet points, and inline code where useful. Never fabricate candidate credentials, employers, metrics, or guaranteed job offers. Rely strictly on the provided analysis context when referring to the candidate.',
+        input: `${contextBlock}\n\nRecent conversation:\n${recentHistory}\n\nUser question: ${safeQ}`,
+      })
+    );
 
     const text = interaction.output_text?.trim();
     if (!text) throw new Error('Empty copilot response.');
@@ -572,11 +614,13 @@ export async function evaluateInterviewAnswer(params: {
   }
 
   try {
-    const interaction = await client.interactions.create({
-      model: MODEL,
-      store: false,
-      system_instruction:
-        'You are a fair technical interviewer giving constructive practice feedback. Score clarity, technicalDepth, and structure from 0 to 100 as practice estimates only. Never fabricate candidate achievements. Return JSON matching the schema.',
+    const interaction = await withTimeout(
+      client.interactions.create({
+        model: MODEL,
+        store: false,
+        generation_config: { thinking_level: 'low' },
+        system_instruction:
+          'You are a fair technical interviewer giving constructive practice feedback. Score clarity, technicalDepth, and structure from 0 to 100 as practice estimates only. Never fabricate candidate achievements. Return JSON matching the schema.',
       input:
         `Role: ${params.role}\nCategory: ${params.category}\nQuestion: ${params.question}\n\nCandidate Answer:\n${safeAnswer}`,
       response_format: {
@@ -596,13 +640,14 @@ export async function evaluateInterviewAnswer(params: {
           required: ['clarity', 'technicalDepth', 'structure', 'strengths', 'improvements', 'followUpQuestion', 'summary'],
         },
       },
-    });
+      })
+    );
     const rawJson = interaction.output_text?.trim();
     if (!rawJson) throw new Error('Empty interview eval response.');
     return {
       source: 'gemini',
       model: MODEL,
-      data: InterviewEvalSchema.parse(JSON.parse(rawJson)),
+      data: InterviewEvalSchema.parse(parseJsonLoose(rawJson)),
     };
   } catch (err) {
     return {

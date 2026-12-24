@@ -341,6 +341,54 @@ async function run() {
     }
   });
 
+  await check('File validation message formats PDF or DOCX grammatically', () => {
+    const [ok, msg] = validateFile('malware.exe', 100);
+    assert.equal(ok, false);
+    assert.ok(msg.includes('PDF or DOCX'), `Unexpected message: ${msg}`);
+  });
+
+  await check('Zero-skill resume with missing sections analyzes gracefully', () => {
+    const res = analyzeText(
+      'I enjoy reading books, playing chess on weekends, and helping organize community neighborhood picnics every summer.',
+      'minimal.txt'
+    );
+    assert.equal(Object.keys(res.found).length, 0);
+    assert.equal(res.ranking.length, 15);
+    assert.ok(res.quality.overall_score >= 0 && res.quality.overall_score <= 100);
+  });
+
+  await check('Express API sets security headers, hides x-powered-by, and rejects malformed result payloads with 400', async () => {
+    process.env.VERCEL = '1';
+    const { default: app } = await import('../server.js');
+    const server = await new Promise<import('node:http').Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const addr = server.address() as { port: number };
+      const base = `http://127.0.0.1:${addr.port}`;
+
+      const healthRes = await fetch(`${base}/api/health`);
+      assert.equal(healthRes.status, 200);
+      assert.equal(healthRes.headers.get('x-powered-by'), null);
+      assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+      assert.equal(healthRes.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+
+      for (const endpoint of ['/api/analyze-target', '/api/ats-simulate', '/api/report/pdf', '/api/report/txt']) {
+        const badRes = await fetch(`${base}${endpoint}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ result: {}, role: 'Data Scientist' }),
+        });
+        assert.equal(badRes.status, 400, `${endpoint} should return 400 for malformed payload, got ${badRes.status}`);
+        const body = (await badRes.json()) as { error?: string };
+        assert.ok(body.error && !body.error.includes('Cannot read properties'), `${endpoint} leaked TypeError: ${body.error}`);
+      }
+    } finally {
+      delete process.env.VERCEL;
+      server.close();
+    }
+  });
+
   console.log(`\nALL ${passed} TESTS PASSED.`);
 }
 

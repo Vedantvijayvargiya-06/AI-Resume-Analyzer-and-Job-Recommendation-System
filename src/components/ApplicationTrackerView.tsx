@@ -308,7 +308,7 @@ export function ApplicationTrackerView({
                           className="border border-black/15 bg-transparent px-2 py-1 font-mono text-[10px] dark:border-white/15"
                         >
                           {STAGES.map((s) => (
-                            <option key={s} value={s} className="bg-[#0E0F11]">
+                            <option key={s} value={s} className="bg-white text-[#0C0C0D] dark:bg-[#0E0F11] dark:text-[#F4F2EC]">
                               {s}
                             </option>
                           ))}
@@ -357,7 +357,7 @@ export function ApplicationTrackerView({
                       className="border border-black/15 bg-transparent px-2 py-1 font-mono text-[10px] dark:border-white/15"
                     >
                       {STAGES.map((s) => (
-                        <option key={s} value={s} className="bg-[#0E0F11]">
+                        <option key={s} value={s} className="bg-white text-[#0C0C0D] dark:bg-[#0E0F11] dark:text-[#F4F2EC]">
                           {s}
                         </option>
                       ))}

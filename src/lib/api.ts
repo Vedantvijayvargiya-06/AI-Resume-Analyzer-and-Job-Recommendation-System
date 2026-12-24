@@ -17,6 +17,9 @@ import type {
 } from '../types';
 
 async function readJson<T>(res: Response): Promise<T> {
+  if (res.status === 413) {
+    throw new Error('File exceeds the hosting upload limit (~4 MB on Vercel). Please compress the file or paste your resume text instead.');
+  }
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error((payload as { error?: string }).error || `Request failed (${res.status}).`);

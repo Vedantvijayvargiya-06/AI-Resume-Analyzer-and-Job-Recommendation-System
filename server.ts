@@ -42,7 +42,42 @@ const app = express();
 const PORT = 3000;
 const HOST = '0.0.0.0';
 
-app.use(express.json({ limit: '6mb' }));
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+const AI_WINDOW_MS = 60_000;
+const AI_MAX_REQUESTS = 25;
+const aiHits = new Map<string, number[]>();
+
+function aiRateLimiter(req: Request, res: Response, next: NextFunction) {
+  const ip = req.ip || 'unknown';
+  const now = Date.now();
+  const timestamps = (aiHits.get(ip) ?? []).filter((t) => now - t < AI_WINDOW_MS);
+  if (timestamps.length >= AI_MAX_REQUESTS) {
+    return res.status(429).json({
+      error: 'Too many AI requests. Please wait a minute and try again.',
+    });
+  }
+  timestamps.push(now);
+  aiHits.set(ip, timestamps);
+  if (aiHits.size > 500) {
+    for (const [key, list] of aiHits.entries()) {
+      const fresh = list.filter((t) => now - t < AI_WINDOW_MS);
+      if (fresh.length === 0) aiHits.delete(key);
+      else aiHits.set(key, fresh);
+    }
+  }
+  return next();
+}
+
+app.use(express.json({ limit: '5mb' }));
 
 // Process uploads purely in memory — resumes are never saved to disk.
 const upload = multer({
@@ -55,8 +90,29 @@ const TextAnalyzeSchema = z.object({
   text: z.string().min(30, 'Please enter at least 30 characters of resume text.').max(100000),
   filename: z.string().max(120).optional(),
 });
+const AnalysisResultShapeSchema = z
+  .object({
+    filename: z.string().min(1).max(200),
+    cleaned_text: z.string(),
+    word_count: z.number(),
+    found: z.record(z.string(), z.number()),
+    weak: z.array(z.string()),
+    by_category: z.record(z.string(), z.array(z.string())),
+    sections: z.record(z.string(), z.boolean()),
+    ranking: z.array(
+      z.object({
+        role: z.string(),
+        score: z.number(),
+        weighted_coverage: z.number(),
+        tfidf_similarity: z.number(),
+      }).passthrough()
+    ),
+    quality: z.object({ overall_score: z.number() }).passthrough(),
+  })
+  .passthrough();
+
 const TargetRequestSchema = z.object({
-  result: z.record(z.string(), z.unknown()),
+  result: AnalysisResultShapeSchema,
   role: z.string().min(1).max(80),
 });
 const FeedbackRequestSchema = z.object({
@@ -70,7 +126,7 @@ const RoadmapCoachSchema = z.object({
   missingSkills: z.array(z.string()).max(15).default([]),
 });
 const AtsRequestSchema = z.object({
-  result: z.record(z.string(), z.unknown()),
+  result: AnalysisResultShapeSchema,
   role: z.string().min(1).max(80),
   jobDescription: z.string().max(25000).optional(),
 });
@@ -296,13 +352,13 @@ app.post('/api/match-jd', upload.single('file'), async (req: Request, res: Respo
   }
 });
 
-app.post('/api/ai/copilot', async (req: Request, res: Response) => {
+app.post('/api/ai/copilot', aiRateLimiter, async (req: Request, res: Response) => {
   const parsed = CopilotRequestSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Please enter a valid question.' });
   return res.json(await chatWithCopilot(parsed.data));
 });
 
-app.post('/api/ai/interview-eval', async (req: Request, res: Response) => {
+app.post('/api/ai/interview-eval', aiRateLimiter, async (req: Request, res: Response) => {
   const parsed = InterviewEvalRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid answer submission.' });
@@ -310,7 +366,7 @@ app.post('/api/ai/interview-eval', async (req: Request, res: Response) => {
   return res.json(await evaluateInterviewAnswer(parsed.data));
 });
 
-app.post('/api/ai/resume-feedback', async (req: Request, res: Response) => {
+app.post('/api/ai/resume-feedback', aiRateLimiter, async (req: Request, res: Response) => {
   const parsed = FeedbackRequestSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid feedback request.' });
@@ -318,7 +374,7 @@ app.post('/api/ai/resume-feedback', async (req: Request, res: Response) => {
   return res.json(await generateResumeFeedback(parsed.data));
 });
 
-app.post('/api/ai/roadmap-guide', async (req: Request, res: Response) => {
+app.post('/api/ai/roadmap-guide', aiRateLimiter, async (req: Request, res: Response) => {
   const parsed = RoadmapCoachSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid roadmap request.' });
   return res.json(await generateRoadmapExplanation(parsed.data));
@@ -347,8 +403,8 @@ app.post('/api/report/pdf', async (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'attachment; filename="careerlens_analysis_report.pdf"');
     return res.send(buffer);
-  } catch (err) {
-    return res.status(500).json({ error: err instanceof Error ? err.message : 'PDF generation failed.' });
+  } catch {
+    return res.status(500).json({ error: 'PDF generation failed. Please try again.' });
   }
 });
 
@@ -362,8 +418,8 @@ app.post('/api/builder/pdf', async (req: Request, res: Response) => {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', 'attachment; filename="careerlens_resume.pdf"');
     return res.send(buffer);
-  } catch (err) {
-    return res.status(500).json({ error: err instanceof Error ? err.message : 'Resume PDF export failed.' });
+  } catch {
+    return res.status(500).json({ error: 'Resume PDF export failed. Please try again.' });
   }
 });
 

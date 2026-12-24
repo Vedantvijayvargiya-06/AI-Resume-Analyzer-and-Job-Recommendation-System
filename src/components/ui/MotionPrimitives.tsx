@@ -321,9 +321,8 @@ export function AmbientParticles() {
 
 /** Safe React Markdown renderer (zero dangerouslySetInnerHTML) */
 export function SafeMarkdown({ text }: { text: string }) {
-  const blocks = text.split(/\n{2,}/);
   const renderInline = (line: string): ReactNode[] => {
-    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
     return parts.map((part, idx) => {
       if (part.startsWith('**') && part.endsWith('**')) {
         return (
@@ -342,52 +341,98 @@ export function SafeMarkdown({ text }: { text: string }) {
           </code>
         );
       }
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+        return <em key={idx}>{part.slice(1, -1)}</em>;
+      }
       return <span key={idx}>{part}</span>;
     });
   };
 
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const nodes: ReactNode[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const raw = lines[i];
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    if (trimmed.startsWith('```')) {
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      i += 1;
+      nodes.push(
+        <pre
+          key={`code-${i}`}
+          className="overflow-x-auto border border-white/10 bg-[#0A0B0D] p-3.5 font-mono text-xs text-[#F4F2EC]"
+        >
+          <code>{codeLines.join('\n')}</code>
+        </pre>
+      );
+      continue;
+    }
+
+    if (trimmed.startsWith('### ')) {
+      nodes.push(
+        <h4 key={`h4-${i}`} className="pt-1 font-display text-sm font-semibold text-[#0C0C0D] dark:text-[#F4F2EC]">
+          {renderInline(trimmed.slice(4))}
+        </h4>
+      );
+      i += 1;
+      continue;
+    }
+
+    if (trimmed.startsWith('## ')) {
+      nodes.push(
+        <h3 key={`h3-${i}`} className="pt-1 font-display text-base font-semibold text-[#0C0C0D] dark:text-[#F4F2EC]">
+          {renderInline(trimmed.slice(3))}
+        </h3>
+      );
+      i += 1;
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(trimmed)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*]\s+/, ''));
+        i += 1;
+      }
+      nodes.push(
+        <ul key={`ul-${i}`} className="list-disc space-y-1.5 pl-5 marker:text-[#FF4F17]">
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInline(item)}</li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    const paraLines: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !lines[i].trim().startsWith('```') &&
+      !lines[i].trim().startsWith('### ') &&
+      !lines[i].trim().startsWith('## ') &&
+      !/^[-*]\s+/.test(lines[i].trim())
+    ) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+    nodes.push(<p key={`p-${i}`}>{renderInline(paraLines.join(' '))}</p>);
+  }
+
   return (
     <div className="space-y-2.5 text-sm leading-relaxed text-[#383A40] dark:text-[#C5C7CD]">
-      {blocks.map((block, bIdx) => {
-        const trimmed = block.trim();
-        if (!trimmed) return null;
-        if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
-          const code = trimmed.replace(/^```\w*\n?/, '').replace(/\n?```$/, '');
-          return (
-            <pre
-              key={bIdx}
-              className="overflow-x-auto border border-white/10 bg-[#0A0B0D] p-3.5 font-mono text-xs text-[#F4F2EC]"
-            >
-              <code>{code}</code>
-            </pre>
-          );
-        }
-        const lines = trimmed.split('\n');
-        if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
-          return (
-            <ul key={bIdx} className="list-disc space-y-1.5 pl-5 marker:text-[#FF4F17]">
-              {lines.map((l, lIdx) => (
-                <li key={lIdx}>{renderInline(l.trim().replace(/^[-*]\s+/, ''))}</li>
-              ))}
-            </ul>
-          );
-        }
-        if (trimmed.startsWith('### ')) {
-          return (
-            <h4 key={bIdx} className="font-display text-sm font-semibold text-[#0C0C0D] dark:text-[#F4F2EC]">
-              {renderInline(trimmed.slice(4))}
-            </h4>
-          );
-        }
-        if (trimmed.startsWith('## ')) {
-          return (
-            <h3 key={bIdx} className="font-display text-base font-semibold text-[#0C0C0D] dark:text-[#F4F2EC]">
-              {renderInline(trimmed.slice(3))}
-            </h3>
-          );
-        }
-        return <p key={bIdx}>{renderInline(trimmed.replace(/\n/g, ' '))}</p>;
-      })}
+      {nodes}
     </div>
   );
 }
