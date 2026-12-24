@@ -1,0 +1,302 @@
+{
+  "Python Developer": {
+    "track": "Software Engineering",
+    "recommended_tools": ["VS Code", "uv / poetry", "pytest", "ruff", "Docker"],
+    "responsibilities": [
+      "Build modular Python services, CLI tools and automation scripts",
+      "Integrate relational databases and external REST APIs with validation",
+      "Write automated unit/integration tests and maintain clear documentation",
+      "Profile performance bottlenecks and resolve production bugs"
+    ],
+    "prerequisites": ["Programming fundamentals", "Basic SQL queries", "Git version control"],
+    "suggested_projects": [
+      "Async FastAPI task manager with PostgreSQL and pytest suite",
+      "CLI log analyzer that extracts metrics and exports structured reports"
+    ],
+    "learning_resources": [
+      { "title": "Official Python Tutorial", "url": "https://docs.python.org/3/tutorial/" },
+      { "title": "FastAPI User Guide", "url": "https://fastapi.tiangolo.com/tutorial/" },
+      { "title": "pytest Getting Started", "url": "https://docs.pytest.org/" }
+    ]
+  },
+  "Backend Developer": {
+    "track": "Software Engineering",
+    "recommended_tools": ["PostgreSQL", "Redis", "Docker", "Postman / Bruno", "OpenAPI"],
+    "responsibilities": [
+      "Design reliable REST/GraphQL APIs with strict input validation and auth",
+      "Model normalized schemas, optimize slow queries and manage migrations",
+      "Implement caching, background processing and graceful error handling",
+      "Collaborate with frontend and DevOps engineers on deployments"
+    ],
+    "prerequisites": ["One server-side language", "HTTP fundamentals", "Relational databases"],
+    "suggested_projects": [
+      "Multi-tenant booking API with JWT auth, Redis rate limiting and Postgres",
+      "Webhook delivery engine with retries, idempotency keys and audit logs"
+    ],
+    "learning_resources": [
+      { "title": "System Design Primer", "url": "https://github.com/donnemartin/system-design-primer" },
+      { "title": "PostgreSQL Documentation", "url": "https://www.postgresql.org/docs/current/" },
+      { "title": "MDN HTTP Guide", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP" }
+    ]
+  },
+  "Frontend Developer": {
+    "track": "Software Engineering",
+    "recommended_tools": ["Vite", "TypeScript", "Tailwind CSS", "Playwright", "Chrome DevTools"],
+    "responsibilities": [
+      "Translate UI designs into responsive, accessible React/TypeScript components",
+      "Manage client state, caching and loading/error states across views",
+      "Optimize Core Web Vitals, bundle size and keyboard accessibility",
+      "Write component and end-to-end tests covering key user flows"
+    ],
+    "prerequisites": ["HTML & CSS fundamentals", "JavaScript ES6+", "Git basics"],
+    "suggested_projects": [
+      "Accessible analytics dashboard with light/dark theme and keyboard nav",
+      "Offline-friendly Kanban board with drag-and-drop and Playwright tests"
+    ],
+    "learning_resources": [
+      { "title": "React Documentation", "url": "https://react.dev/learn" },
+      { "title": "TypeScript Handbook", "url": "https://www.typescriptlang.org/docs/handbook/intro.html" },
+      { "title": "MDN Web Docs", "url": "https://developer.mozilla.org/en-US/docs/Web" }
+    ]
+  },
+  "Full Stack Developer": {
+    "track": "Software Engineering",
+    "recommended_tools": ["React", "Node.js", "PostgreSQL", "Docker", "GitHub Actions"],
+    "responsibilities": [
+      "Deliver end-to-end features spanning UI, API endpoints and database tables",
+      "Maintain shared type contracts and automated validation across client/server",
+      "Debug cross-layer performance issues and deploy containerized releases",
+      "Write clean documentation and review pull requests across the stack"
+    ],
+    "prerequisites": ["JavaScript/TypeScript", "Basic SQL", "HTTP & REST fundamentals"],
+    "suggested_projects": [
+      "Issue tracker with React, Express, PostgreSQL, search and role-based access",
+      "Real-time expense splitter with CSV export and automated CI tests"
+    ],
+    "learning_resources": [
+      { "title": "Full Stack Open", "url": "https://fullstackopen.com/en/" },
+      { "title": "Node.js Learn", "url": "https://nodejs.org/en/learn" },
+      { "title": "React Documentation", "url": "https://react.dev/learn" }
+    ]
+  },
+  "Software Engineer": {
+    "track": "Software Engineering",
+    "recommended_tools": ["Git", "Docker", "CI/CD", "Profiler", "Issue Tracker"],
+    "responsibilities": [
+      "Design, implement and review maintainable production software systems",
+      "Balance readability, performance, testability and operational safety",
+      "Write architecture decision records and mentor teammates through reviews",
+      "Automate build, test and monitoring workflows"
+    ],
+    "prerequisites": ["Data structures & algorithms", "One typed or dynamic language", "Git"],
+    "suggested_projects": [
+      "Distributed job queue with worker heartbeats, retries and web status UI",
+      "Documented open-source CLI tool with automated multi-OS CI releases"
+    ],
+    "learning_resources": [
+      { "title": "Google Engineering Practices", "url": "https://google.github.io/eng-practices/" },
+      { "title": "System Design Primer", "url": "https://github.com/donnemartin/system-design-primer" },
+      { "title": "Pro Git Book", "url": "https://git-scm.com/book/en/v2" }
+    ]
+  },
+  "Data Analyst": {
+    "track": "Data & Analytics",
+    "recommended_tools": ["SQL", "Excel", "Power BI", "Tableau", "Jupyter"],
+    "responsibilities": [
+      "Clean, validate and join structured business datasets using SQL and pandas",
+      "Build clear dashboards and executive-ready KPI reports",
+      "Investigate trends, anomalies and root causes behind metric shifts",
+      "Communicate actionable findings clearly to non-technical stakeholders"
+    ],
+    "prerequisites": ["Spreadsheet proficiency", "Basic SQL", "Descriptive statistics"],
+    "suggested_projects": [
+      "SaaS cohort retention dashboard built with SQL window functions and Power BI",
+      "E-commerce pricing & seasonality report with clear visual storytelling"
+    ],
+    "learning_resources": [
+      { "title": "pandas Getting Started", "url": "https://pandas.pydata.org/docs/getting_started/index.html" },
+      { "title": "Power BI Learning Path", "url": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi/" },
+      { "title": "Data-to-Viz Guide", "url": "https://www.data-to-viz.com/" }
+    ]
+  },
+  "Data Scientist": {
+    "track": "Data & Analytics",
+    "recommended_tools": ["Python", "Jupyter", "scikit-learn", "XGBoost", "SQL"],
+    "responsibilities": [
+      "Frame ambiguous business problems as measurable modeling or experiment tasks",
+      "Perform exploratory analysis, feature engineering and hypothesis testing",
+      "Train, cross-validate and audit predictive models for bias and calibration",
+      "Partner with engineers to ship models and track real-world uplift"
+    ],
+    "prerequisites": ["Python & SQL", "Probability & Statistics", "Linear algebra basics"],
+    "suggested_projects": [
+      "Customer churn classifier with cost-aware threshold tuning and SHAP analysis",
+      "Simulated A/B test evaluation notebook with power analysis and readout memo"
+    ],
+    "learning_resources": [
+      { "title": "Introduction to Statistical Learning", "url": "https://www.statlearning.com/" },
+      { "title": "Scikit-Learn User Guide", "url": "https://scikit-learn.org/stable/user_guide.html" },
+      { "title": "Forecasting: Principles and Practice", "url": "https://otexts.com/fpp3/" }
+    ]
+  },
+  "Machine Learning Engineer": {
+    "track": "AI & ML",
+    "recommended_tools": ["PyTorch", "scikit-learn", "Docker", "FastAPI", "GitHub Actions"],
+    "responsibilities": [
+      "Convert experimental notebooks into reproducible, tested training pipelines",
+      "Optimize model latency, memory footprint and batch/online serving endpoints",
+      "Monitor data drift, accuracy regression and retraining triggers",
+      "Collaborate closely with data scientists and backend teams"
+    ],
+    "prerequisites": ["Strong Python", "Applied ML basics", "Git & Linux"],
+    "suggested_projects": [
+      "Containerized FastAPI model-serving service with automated drift checks",
+      "End-to-end training pipeline with cross-validation and model versioning"
+    ],
+    "learning_resources": [
+      { "title": "Google ML Crash Course", "url": "https://developers.google.com/machine-learning/crash-course" },
+      { "title": "PyTorch Tutorials", "url": "https://pytorch.org/tutorials/" },
+      { "title": "Docker Get Started", "url": "https://docs.docker.com/get-started/" }
+    ]
+  },
+  "AI Engineer": {
+    "track": "AI & ML",
+    "recommended_tools": ["Gemini API", "PyTorch", "Hugging Face", "FastAPI", "Vector Search"],
+    "responsibilities": [
+      "Build grounded LLM applications using retrieval, structured outputs and evals",
+      "Fine-tune or adapt transformer models for domain NLP tasks",
+      "Design guardrails, fallbacks, PII redaction and latency/cost tracking",
+      "Ship reliable AI APIs into real user workflows"
+    ],
+    "prerequisites": ["Python", "REST APIs", "Foundational ML/NLP concepts"],
+    "suggested_projects": [
+      "Document Q&A assistant with citation checking and hallucination eval suite",
+      "Structured information extractor comparing prompt-only vs fine-tuned NER"
+    ],
+    "learning_resources": [
+      { "title": "Google Gemini API Docs", "url": "https://ai.google.dev/gemini-api/docs" },
+      { "title": "Hugging Face NLP Course", "url": "https://huggingface.co/learn/nlp-course" },
+      { "title": "Gemini Prompting Guide", "url": "https://ai.google.dev/gemini-api/docs/prompting-strategies" }
+    ]
+  },
+  "DevOps Engineer": {
+    "track": "Cloud & Security",
+    "recommended_tools": ["Docker", "Kubernetes", "Terraform", "GitHub Actions", "Prometheus"],
+    "responsibilities": [
+      "Build repeatable CI/CD pipelines with automated tests and security scans",
+      "Manage containerized deployments, autoscaling and rollback strategies",
+      "Codify infrastructure using Terraform modules and remote state",
+      "Maintain observability, incident runbooks and uptime reliability"
+    ],
+    "prerequisites": ["Linux CLI & bash", "Git workflows", "Basic networking"],
+    "suggested_projects": [
+      "Full CI/CD pipeline deploying a Dockerized API with automated rollback",
+      "Multi-environment Terraform stack with least-privilege IAM policies"
+    ],
+    "learning_resources": [
+      { "title": "Kubernetes Tutorials", "url": "https://kubernetes.io/docs/tutorials/" },
+      { "title": "Terraform Tutorials", "url": "https://developer.hashicorp.com/terraform/tutorials" },
+      { "title": "Google SRE Book", "url": "https://sre.google/sre-book/table-of-contents/" }
+    ]
+  },
+  "Cloud Engineer": {
+    "track": "Cloud & Security",
+    "recommended_tools": ["AWS / GCP / Azure", "Terraform", "Docker", "Kubernetes", "IAM"],
+    "responsibilities": [
+      "Architect secure, cost-effective cloud networking, compute and storage",
+      "Enforce least-privilege IAM roles, encryption and budget controls",
+      "Migrate legacy services onto managed containers or serverless platforms",
+      "Run disaster recovery drills and optimize cloud spend"
+    ],
+    "prerequisites": ["Networking (DNS, TLS, VPC)", "Linux fundamentals", "Containers"],
+    "suggested_projects": [
+      "VPC + managed database + Cloud Run/ECS architecture provisioned in Terraform",
+      "Automated cloud cost anomaly report using billing exports and Python"
+    ],
+    "learning_resources": [
+      { "title": "AWS Skill Builder", "url": "https://aws.amazon.com/training/" },
+      { "title": "Google Cloud Skills", "url": "https://cloud.google.com/learn" },
+      { "title": "Microsoft Azure Learn", "url": "https://learn.microsoft.com/en-us/azure/" }
+    ]
+  },
+  "Cybersecurity Analyst": {
+    "track": "Cloud & Security",
+    "recommended_tools": ["Wireshark", "SIEM (Splunk / Sentinel)", "OWASP ZAP", "Linux", "Python"],
+    "responsibilities": [
+      "Monitor SIEM alerts, triage suspicious activity and document incidents",
+      "Assess web apps and cloud configs against OWASP and CIS baselines",
+      "Support vulnerability remediation and least-privilege access reviews",
+      "Produce concise risk reports for engineering and leadership"
+    ],
+    "prerequisites": ["TCP/IP networking", "Linux & OS basics", "Security principles"],
+    "suggested_projects": [
+      "Home-lab SIEM dashboard detecting simulated brute-force login attempts",
+      "OWASP Juice Shop security audit write-up with verified code fixes"
+    ],
+    "learning_resources": [
+      { "title": "OWASP Top Ten", "url": "https://owasp.org/www-project-top-ten/" },
+      { "title": "OWASP Cheat Sheet Series", "url": "https://cheatsheetseries.owasp.org/" },
+      { "title": "Microsoft Sentinel Docs", "url": "https://learn.microsoft.com/en-us/azure/sentinel/" }
+    ]
+  },
+  "QA Engineer": {
+    "track": "Software Engineering",
+    "recommended_tools": ["Playwright", "Selenium", "pytest / Jest", "Postman", "GitHub Actions"],
+    "responsibilities": [
+      "Write clear test plans covering functional, edge, accessibility and error states",
+      "Automate API and end-to-end regression suites inside CI pipelines",
+      "Reproduce bugs precisely and verify fixes before production release",
+      "Partner with developers to reduce flaky tests and ship safely"
+    ],
+    "prerequisites": ["SDLC & bug lifecycle", "Basic scripting", "HTTP/REST basics"],
+    "suggested_projects": [
+      "Playwright E2E suite testing login, uploads and empty/error states in CI",
+      "API contract test suite verifying schemas, status codes and validation"
+    ],
+    "learning_resources": [
+      { "title": "Playwright Documentation", "url": "https://playwright.dev/docs/intro" },
+      { "title": "pytest Documentation", "url": "https://docs.pytest.org/" },
+      { "title": "ISTQB Foundation Syllabus", "url": "https://www.istqb.org/" }
+    ]
+  },
+  "Database Administrator": {
+    "track": "Data & Analytics",
+    "recommended_tools": ["PostgreSQL", "MySQL", "pgAdmin", "Redis", "Monitoring"],
+    "responsibilities": [
+      "Ensure high availability, automated backups and tested restore procedures",
+      "Analyze query plans, tune indexes and resolve lock/contention issues",
+      "Manage database users, roles, encryption and schema migration safety",
+      "Plan storage growth, partitioning and replication topologies"
+    ],
+    "prerequisites": ["Strong SQL", "Linux administration", "Data modeling basics"],
+    "suggested_projects": [
+      "Benchmark slow SQL queries before/after composite indexing with EXPLAIN",
+      "PostgreSQL primary-replica setup with documented backup & PITR drill"
+    ],
+    "learning_resources": [
+      { "title": "PostgreSQL Admin Docs", "url": "https://www.postgresql.org/docs/current/admin.html" },
+      { "title": "MySQL Reference Manual", "url": "https://dev.mysql.com/doc/refman/8.0/en/" },
+      { "title": "Kimball Modeling Resources", "url": "https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/" }
+    ]
+  },
+  "Business Analyst": {
+    "track": "Data & Analytics",
+    "recommended_tools": ["Excel", "SQL", "Power BI", "Jira / Linear", "Notion"],
+    "responsibilities": [
+      "Elicit stakeholder requirements and convert goals into clear user stories",
+      "Define KPI definitions, dashboards and measurable acceptance criteria",
+      "Analyze process bottlenecks and model business impact scenarios",
+      "Align product, engineering and operations teams around delivery milestones"
+    ],
+    "prerequisites": ["Structured writing", "Spreadsheets", "Basic SQL awareness"],
+    "suggested_projects": [
+      "Product requirements doc and KPI dashboard for a sample subscription app",
+      "Process-improvement case study quantifying time saved across workflows"
+    ],
+    "learning_resources": [
+      { "title": "Atlassian Agile Guide", "url": "https://www.atlassian.com/agile/project-management" },
+      { "title": "Power BI Learning Path", "url": "https://learn.microsoft.com/en-us/training/powerplatform/power-bi/" },
+      { "title": "Google Technical Writing", "url": "https://developers.google.com/tech-writing" }
+    ]
+  }
+}

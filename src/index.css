@@ -1,0 +1,201 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-sans: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-obsidian: #070708;
+  --color-graphite: #0F1012;
+  --color-graphite-raised: #16171A;
+  --color-alabaster: #F4F2EC;
+  --color-paper: #FAF9F6;
+  --color-signal: #FF4F17;
+  --color-signal-deep: #D93800;
+}
+
+:root {
+  --cl-canvas: #F4F2EC;
+  --cl-surface: #FFFFFF;
+  --cl-surface-2: #ECE9E1;
+  --cl-ink: #0C0C0D;
+  --cl-ink-muted: #585A60;
+  --cl-hairline: rgba(12, 12, 13, 0.11);
+  --cl-hairline-strong: rgba(12, 12, 13, 0.24);
+  --cl-accent: #D93800;
+  --cl-accent-ink: #FFFFFF;
+}
+
+.dark {
+  --cl-canvas: #070708;
+  --cl-surface: #0E0F11;
+  --cl-surface-2: #15171A;
+  --cl-ink: #F4F2EC;
+  --cl-ink-muted: #92959C;
+  --cl-hairline: rgba(244, 242, 236, 0.1);
+  --cl-hairline-strong: rgba(244, 242, 236, 0.22);
+  --cl-accent: #FF4F17;
+  --cl-accent-ink: #070708;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--cl-canvas);
+    color: var(--cl-ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--cl-canvas);
+    color: var(--cl-ink);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  .dark h1, .dark h2, .dark h3 {
+    letter-spacing: -0.02em;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp architectural dot-matrix / rule grid */
+.bg-arch-grid {
+  background-size: 64px 64px;
+  background-image:
+    linear-gradient(to right, rgba(12, 12, 13, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(12, 12, 13, 0.045) 1px, transparent 1px);
+}
+
+.dark .bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(244, 242, 236, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 242, 236, 0.04) 1px, transparent 1px);
+}
+
+/* Subtle archival grain texture (compositor-safe static layer) */
+.bg-grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Smooth hairline spotlight (warm chalk / faint signal rim) */
+.spotlight-surface {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(255, 79, 23, 0.09),
+    transparent 65%
+  );
+}
+
+.spotlight-surface:hover::before {
+  opacity: 1;
+}
+
+@keyframes edgeFlow {
+  from {
+    stroke-dashoffset: 28;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes beamSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-edge-flow {
+    animation: edgeFlow 2.1s linear infinite;
+  }
+  .animate-beam-sweep {
+    animation: beamSweep 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+  .fade-in {
+    animation: fadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+/* Subtle architectural scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(146, 149, 156, 0.32);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 79, 23, 0.65);
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid var(--cl-accent);
+  outline-offset: 2px;
+}
+
+/* Clean hairline button underline animation */
+.link-underline {
+  position: relative;
+}
+.link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  height: 1px;
+  width: 100%;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.link-underline:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}

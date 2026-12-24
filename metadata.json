@@ -1,0 +1,7 @@
+{
+  "name": "CareerLens AI",
+  "description": "AI-powered Career Intelligence Platform to analyze PDF and DOCX resumes, extract technical and soft skills, match against 15 structured career profiles and job descriptions, identify skill gaps, generate interactive learning roadmaps, and export PDF reports.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

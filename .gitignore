@@ -1,7 +1,6 @@
-__pycache__/
-*.py[cod]
+node_modules/
+dist/
 .env
-.ipynb_checkpoints/
-venv/
-.venv/
+.env.local
 .DS_Store
+*.log

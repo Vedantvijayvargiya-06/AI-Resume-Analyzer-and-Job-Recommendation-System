@@ -1,0 +1,30 @@
+[
+  {
+    "id": "sample-ds",
+    "label": "Synthetic Data Scientist",
+    "targetRole": "Data Scientist",
+    "filename": "synthetic_data_scientist_resume.pdf",
+    "text": "SUMMARY\nAnalytical computer science graduate interested in predictive modeling, experimentation and Python analytics.\n\nTECHNICAL SKILLS\nPython, SQL, pandas, NumPy, Statistics, Probability, Machine Learning, scikit-learn, XGBoost, Data Visualization, Power BI, Git, Excel, Tableau, Deep Learning\n\nEDUCATION\nB.Tech in Computer Science and Data Analytics, 2025\n\nEXPERIENCE\nData Science Intern - Demo Retail Analytics\n- Cleaned and joined 250k transaction rows using Python, pandas and SQL.\n- Built a customer churn classifier using scikit-learn and XGBoost, improving recall on validation data.\n- Presented weekly KPI dashboards in Power BI to product stakeholders.\n- Helped the team with various reporting tasks and data analysis.\n\nPROJECTS\nDemand Forecasting Notebook\n- Trained regression and time series models in Python and NumPy with cross-validation.\n- Created visual diagnostics explaining seasonal demand peaks.\n- Worked on exploratory data analysis for retail sales.\n\nCERTIFICATIONS\nSQL and Statistical Modeling Foundations (Synthetic Certificate)\n\nSoft Skills\nCommunication, Problem Solving, Teamwork"
+  },
+  {
+    "id": "sample-fs",
+    "label": "Synthetic Full Stack Developer",
+    "targetRole": "Full Stack Developer",
+    "filename": "synthetic_fullstack_resume.docx",
+    "text": "SUMMARY\nFull stack web developer focused on TypeScript, React, Node.js APIs and reliable PostgreSQL schemas.\n\nTECHNICAL SKILLS\nJavaScript, TypeScript, React, Node.js, HTML, CSS, REST API, SQL, PostgreSQL, Git, Docker, MongoDB, Redis, Automated Testing, Agile\n\nEDUCATION\nB.S. in Software Engineering, 2024\n\nEXPERIENCE\nSoftware Developer Intern - Example Web Studio\n- Developed responsive React and TypeScript dashboard views with HTML and CSS.\n- Implemented Express REST API endpoints in Node.js backed by PostgreSQL.\n- Wrote automated testing checks for form validation and API responses.\n- Assisted with bug fixes and team meetings.\n\nPROJECTS\nCollaborative Task Tracker\n- Built a full-stack task manager using React, TypeScript, Node.js and MongoDB.\n- Containerized the frontend and backend with Docker for consistent local setup.\n- Implemented Redis caching for frequently accessed board summaries.\n\nCERTIFICATIONS\nWeb Accessibility and API Engineering Workshop (Synthetic)"
+  },
+  {
+    "id": "sample-ai",
+    "label": "Synthetic AI / NLP Engineer",
+    "targetRole": "AI Engineer",
+    "filename": "synthetic_ai_engineer_resume.pdf",
+    "text": "SUMMARY\nApplied AI engineer working on document intelligence, retrieval-augmented generation and NLP pipelines.\n\nTECHNICAL SKILLS\nPython, NLP, Transformers, PyTorch, Hugging Face, Generative AI, Prompt Engineering, FastAPI, Docker, REST API, spaCy, scikit-learn, Git, Deep Learning\n\nEDUCATION\nM.Sc. in Artificial Intelligence, 2025\n\nEXPERIENCE\nMachine Learning Research Assistant - Example University Lab\n- Fine-tuned Hugging Face Transformers in PyTorch for multi-class document tagging.\n- Built a FastAPI service deploying NLP inference pipelines inside Docker containers.\n- Evaluated generative AI Q&A prototypes using structured JSON outputs and groundedness checks.\n\nPROJECTS\nResume Skill Parser Prototype\n- Engineered text extraction and named-entity recognition using Python and spaCy.\n- Added prompt engineering templates with schema validation for structured summaries.\n- Responsible for testing and improving the pipeline.\n\nCERTIFICATIONS\nDeep Learning Specialization (Synthetic)"
+  },
+  {
+    "id": "sample-sec",
+    "label": "Synthetic Cybersecurity Analyst",
+    "targetRole": "Cybersecurity Analyst",
+    "filename": "synthetic_cybersecurity_resume.docx",
+    "text": "SUMMARY\nEntry-level cybersecurity analyst interested in SIEM monitoring, network security and application hardening.\n\nTECHNICAL SKILLS\nCybersecurity, Network Security, SIEM, Linux, OWASP, Python, Git, Problem Solving, Technical Writing, Docker\n\nEDUCATION\nB.Sc. in Information Security, 2025\n\nEXPERIENCE\nSecurity Operations Intern - Fictional Cloud Corp\n- Triaged daily SIEM alerts and analyzed authentication logs on Linux hosts.\n- Documented incident timelines and remediation recommendations using technical writing.\n- Checked staging APIs against OWASP Top Ten issues.\n\nPROJECTS\nPacket Capture Traffic Inspector\n- Built a Python script parsing network security captures to highlight suspicious port scans.\n- Configured a lab dashboard summarizing repeated login failures.\n\nCERTIFICATIONS\nFoundations of Network Defense (Synthetic)"
+  }
+]
