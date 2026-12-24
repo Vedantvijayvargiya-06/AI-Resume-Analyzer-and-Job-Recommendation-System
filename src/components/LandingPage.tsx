@@ -30,8 +30,8 @@ interface LandingPageProps {
   onNavigate?: (view: string) => void;
 }
 
-const DEMO_TABS = ['Extraction', 'Match Formula', 'Gap View', 'Roadmap'] as const;
-type DemoTab = (typeof DEMO_TABS)[number];
+const PREVIEW_TABS = ['Extraction', 'Match Formula', 'Gap View', 'Roadmap'] as const;
+type PreviewTab = (typeof PREVIEW_TABS)[number];
 
 const SYSTEM_INDEX = [
   { num: '01', name: 'Resume Analyzer', desc: 'In-memory PDF/DOCX extraction, PII redaction, section completeness, and clarity audit.', action: 'analyzer' },
@@ -123,7 +123,7 @@ export function LandingPage({
   }, [roles]);
 
   const [activeRoleName, setActiveRoleName] = useState<string>('Data Scientist');
-  const [demoTab, setDemoTab] = useState<DemoTab>('Extraction');
+  const [previewTab, setPreviewTab] = useState<PreviewTab>('Extraction');
   const [activeBulletId, setActiveBulletId] = useState<string>('backend');
   const [bulletMode, setBulletMode] = useState<'before' | 'after'>('after');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -160,8 +160,8 @@ export function LandingPage({
 
           {/* Zone 2: 4 clean single-line nav links */}
           <nav className="hidden items-center gap-8 text-sm font-medium text-[#585A60] dark:text-[#92959C] md:flex">
-            <a href="#demo" className="link-underline shrink-0 whitespace-nowrap hover:text-[#0C0C0D] dark:hover:text-[#F4F2EC]">
-              Preview
+            <a href="#preview" className="link-underline shrink-0 whitespace-nowrap hover:text-[#0C0C0D] dark:hover:text-[#F4F2EC]">
+              Engine
             </a>
             <a href="#architecture" className="link-underline shrink-0 whitespace-nowrap hover:text-[#0C0C0D] dark:hover:text-[#F4F2EC]">
               Architecture
@@ -259,10 +259,10 @@ export function LandingPage({
                 </MagneticButton>
 
                 <a
-                  href="#demo"
+                  href="#preview"
                   className="inline-flex items-center gap-2 border border-black/15 px-6 py-3.5 text-sm font-medium text-[#0C0C0D] transition-colors hover:border-[#0C0C0D] dark:border-white/20 dark:text-[#F4F2EC] dark:hover:border-[#F4F2EC]"
                 >
-                  <span>Explore Interactive Demo</span>
+                  <span>Explore Engine</span>
                 </a>
               </motion.div>
             </div>
@@ -349,21 +349,21 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* SECTION 01: INTERACTIVE PRODUCT PREVIEW */}
-      <section id="demo" className="border-b border-black/10 dark:border-white/10">
+      {/* SECTION 01: LIVE ROLE ENGINE */}
+      <section id="preview" className="border-b border-black/10 dark:border-white/10">
         <div className="mx-auto max-w-[1440px] px-6 py-20 lg:px-10 lg:py-28">
           <RevealSection>
             <div className="flex flex-col gap-6 border-b border-black/10 pb-8 dark:border-white/10 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-2xl">
                 <p className="font-mono text-xs tracking-wide text-[#D93800] dark:text-[#FF4F17]">
-                  01. Interactive Preview
+                  01. Live Role Engine
                 </p>
                 <h2 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#0C0C0D] dark:text-[#F4F2EC] sm:text-4xl">
                   Inspect how the engine decodes real role profiles.
                 </h2>
               </div>
               <p className="max-w-sm text-sm text-[#585A60] dark:text-[#92959C]">
-                Demo view using live dataset profiles from <span className="font-mono text-xs">data/job_roles.csv</span>. Upload your resume to run against your own experience.
+                Powered by live role definitions from our structured career dataset. Upload your PDF or DOCX to run the full analysis against your own resume.
               </p>
             </div>
           </RevealSection>
@@ -421,12 +421,12 @@ export function LandingPage({
             {/* Live Inspection Stage */}
             <div className="flex flex-col bg-[#FAF9F6] dark:bg-[#0E0F11] lg:col-span-8">
               <div className="flex overflow-x-auto border-b border-black/10 dark:border-white/10">
-                {DEMO_TABS.map((tab) => {
-                  const active = demoTab === tab;
+                {PREVIEW_TABS.map((tab) => {
+                  const active = previewTab === tab;
                   return (
                     <button
                       key={tab}
-                      onClick={() => setDemoTab(tab)}
+                      onClick={() => setPreviewTab(tab)}
                       className={`relative shrink-0 whitespace-nowrap px-6 py-4 text-xs font-semibold tracking-wide transition-colors ${
                         active
                           ? 'text-[#0C0C0D] dark:text-[#F4F2EC]'
@@ -436,7 +436,7 @@ export function LandingPage({
                       {tab}
                       {active && (
                         <motion.span
-                          layoutId="demo-tab-indicator"
+                          layoutId="preview-tab-indicator"
                           className="absolute inset-x-0 bottom-0 h-[2px] bg-[#D93800] dark:bg-[#FF4F17]"
                           transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                         />
@@ -450,7 +450,7 @@ export function LandingPage({
                 <AnimatePresence mode="wait">
                   {activeRole && (
                     <motion.div
-                      key={`${activeRole.role}-${demoTab}`}
+                      key={`${activeRole.role}-${previewTab}`}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
@@ -477,7 +477,7 @@ export function LandingPage({
                         </button>
                       </div>
 
-                      {demoTab === 'Extraction' && (
+                      {previewTab === 'Extraction' && (
                         <div className="grid gap-8 border-t border-black/10 pt-8 dark:border-white/10 sm:grid-cols-2">
                           <div>
                             <p className="font-mono text-[11px] text-[#585A60] dark:text-[#92959C]">
@@ -508,7 +508,7 @@ export function LandingPage({
                         </div>
                       )}
 
-                      {demoTab === 'Match Formula' && (
+                      {previewTab === 'Match Formula' && (
                         <div className="space-y-6 border-t border-black/10 pt-8 dark:border-white/10">
                           <div className="border border-black/10 bg-white p-6 dark:border-white/10 dark:bg-[#070708]">
                             <p className="font-mono text-xs text-[#585A60] dark:text-[#92959C]">
@@ -535,7 +535,7 @@ export function LandingPage({
                         </div>
                       )}
 
-                      {demoTab === 'Gap View' && (
+                      {previewTab === 'Gap View' && (
                         <div className="space-y-6 border-t border-black/10 pt-8 dark:border-white/10">
                           <p className="text-sm text-[#585A60] dark:text-[#92959C]">
                             CareerLens distinguishes skills backed by project/experience evidence from skills only listed in a header row — then isolates missing core skills.
@@ -575,7 +575,7 @@ export function LandingPage({
                         </div>
                       )}
 
-                      {demoTab === 'Roadmap' && (
+                      {previewTab === 'Roadmap' && (
                         <div className="space-y-4 border-t border-black/10 pt-8 dark:border-white/10">
                           {activeRole.meta.suggested_projects.slice(0, 3).map((proj, idx) => (
                             <div
@@ -943,7 +943,7 @@ export function LandingPage({
                 onClick={onOpenCopilot}
                 className="border border-white/25 px-7 py-4 text-sm font-medium text-[#F4F2EC] transition-colors hover:border-[#F4F2EC]"
               >
-                Try AI Copilot
+                Open AI Copilot
               </button>
             </div>
           </RevealSection>
