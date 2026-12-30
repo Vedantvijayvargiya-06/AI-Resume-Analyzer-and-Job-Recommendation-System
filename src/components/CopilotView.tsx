@@ -55,7 +55,10 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
     try {
       const res = await sendCopilotMessage({
         question: trimmed,
-        history: nextHistory.filter((m) => !m.isError).slice(-6).map((m) => ({ role: m.role, content: m.content })),
+        history: nextHistory
+          .filter((m) => !m.isError && !m.outOfScope)
+          .slice(-6)
+          .map((m) => ({ role: m.role, content: m.content })),
         resumeContext: result
           ? {
               targetRole,
@@ -75,6 +78,7 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
           content: res.data.reply,
           source: res.source,
           notice: res.notice,
+          outOfScope: res.outOfScope,
         },
       ]);
     } catch (err) {
@@ -115,13 +119,16 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
         }
       />
 
-      <div className="flex items-center gap-2 font-mono text-[11px] text-[#585A60] dark:text-[#92959C]">
-        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#D93800] dark:text-[#FF4F17]" />
-        <span>
-          {aiConfigured
-            ? 'PII-redacted context sent to Gemini server-side with store: false.'
-            : 'No GEMINI_API_KEY configured — answers use transparent deterministic logic.'}
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[#585A60] dark:text-[#92959C]">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#D93800] dark:text-[#FF4F17]" />
+          <span>
+            {aiConfigured
+              ? 'PII-redacted context sent to Gemini server-side with store: false.'
+              : 'No GEMINI_API_KEY configured — answers use transparent deterministic logic.'}
+          </span>
+        </div>
+        <span>Scope: resume, careers &amp; CareerLens AI only</span>
       </div>
 
       <div className="flex h-[560px] flex-col border border-black/10 bg-white dark:border-white/10 dark:bg-[#0E0F11]">
@@ -153,13 +160,20 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
                       ? 'bg-[#0C0C0D] text-sm text-[#F4F2EC] dark:bg-[#F4F2EC] dark:text-[#070708]'
                       : m.isError
                         ? 'border border-red-500/40 bg-red-500/[0.06] text-sm text-red-700 dark:text-red-300'
-                        : 'border border-black/10 bg-[#FAF9F6] dark:border-white/10 dark:bg-[#070708]'
+                        : m.outOfScope
+                          ? 'border border-amber-500/45 bg-amber-500/[0.08] text-sm text-amber-900 dark:text-amber-200'
+                          : 'border border-black/10 bg-[#FAF9F6] dark:border-white/10 dark:bg-[#070708]'
                   }`}
                 >
-                  {m.role === 'user' ? (
+                  {m.role === 'user' || m.isError ? (
                     <p>{m.content}</p>
-                  ) : m.isError ? (
-                    <p>{m.content}</p>
+                  ) : m.outOfScope ? (
+                    <>
+                      <p className="font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                        Out of scope
+                      </p>
+                      <p className="mt-1">{m.content}</p>
+                    </>
                   ) : (
                     <>
                       <SafeMarkdown text={m.content} />
@@ -192,7 +206,7 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about roles, gaps, projects, or interviews..."
+            placeholder="Ask about your resume, careers, skills, interviews, or how CareerLens AI works..."
             className="flex-1 bg-transparent px-5 py-4 text-sm text-[#0C0C0D] focus:outline-none dark:text-[#F4F2EC]"
           />
           <button

@@ -139,6 +139,7 @@ export interface AiEnvelope<T> {
   source: 'gemini' | 'rule-based-fallback';
   model: string | null;
   notice?: string;
+  outOfScope?: boolean;
   data: T;
 }
 
@@ -292,6 +293,7 @@ export interface ChatMessage {
   source?: 'gemini' | 'rule-based-fallback';
   notice?: string;
   isError?: boolean;
+  outOfScope?: boolean;
 }
 
 export interface BuilderResumeData {

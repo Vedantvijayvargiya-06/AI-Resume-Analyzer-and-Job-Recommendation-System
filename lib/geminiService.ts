@@ -86,7 +86,43 @@ export interface AiEnvelope<T> {
   source: 'gemini' | 'rule-based-fallback';
   model: string | null;
   notice?: string;
+  outOfScope?: boolean;
   data: T;
+}
+
+export const COPILOT_SCOPE_MESSAGE =
+  'You can only ask questions related to your resume, careers, skills, interviews, or how CareerLens AI works.';
+
+const STRONG_CAREER_ANCHORS =
+  /\b(resume|cv|careerlens|ats|job\s*description|jd\s*matcher|skill\s*gap|roadmap|portfolio|interview|recruiter|hiring|cover\s*letter|career\s*path|career\s*radar|resume\s*builder|resume\s*analyzer|version\s*compare|application\s*tracker|learning\s*hub|project\s*engine|interview\s*studio|writing\s*review|copilot|career\s*explorer|naukri|placement)\b/i;
+
+const OFF_TOPIC_PATTERNS =
+  /\b(weather|mausam|rain|temperature|forecast|recipe|cook(?:ing)?|biryani|pizza|pasta|burger|chai|maggi|khana|movie|film|netflix|web\s*series|bollywood|hollywood|song|lyrics|singer|actor|actress|cricket|ipl|football|soccer|fifa|world\s*cup|virat|dhoni|rohit|messi|ronaldo|joke|funny|meme|shayari|poem|poetry|horoscope|astrology|zodiac|rashifal|love\s+life|girlfriend|boyfriend|dating|relationship|marriage|shaadi|doctor|medicine|symptom|disease|diet|weight\s*loss|gym|workout|politics|election|minister|president|modi|trump|biden|parliament|crypto|bitcoin|ethereum|stock\s*market|nifty|sensex|trading|betting|dream11|minecraft|gta|valorant|pubg|bgmi|capital\s+of|who\s+is\s+the\s+pm|who\s+won|translate\s+this|essay\s+on|solve\s+this\s+equation|homework|math\s+problem)\b/i;
+
+const DOMAIN_KEYWORDS =
+  /\b(resume|resumes|cv|career|careers|job|jobs|role|roles|position|skill|skills|gap|gaps|missing|weak|evidence|interview|interviews|roadmap|roadmaps|learning|learn|study|course|courses|resource|resources|milestone|milestones|project|projects|capstone|portfolio|github|linkedin|ats|match|matches|matching|jd|description|requirement|requirements|qualification|qualifications|salary|compensation|pay|benchmark|demand|path|paths|track|switch|pivot|transition|fresher|intern|internship|junior|senior|entry|mid-level|naukri|placement|campus|hire|hiring|recruiter|employer|company|apply|application|applications|tracker|pipeline|offer|cover\s*letter|networking|referral|bullet|bullets|summary|headline|section|sections|education|certification|certifications|experience|rewrite|improve|improvement|feedback|evaluate|evaluation|action\s*verb|metric|metrics|quantif\w*|keyword|keywords|upload|parse|extract|pdf|docx|txt|report|export|builder|template|compare|version|diff|quality|score|scores|tf-idf|cosine|coverage|radar|constellation|readiness|star|behavioral|hr|technical|system\s*design|dsa|algorithm|coding|mock|prep|prepare|clarity|depth|structure|careerlens|copilot|assistant|dashboard|analyzer|simulator|matcher|explorer|studio|hub|engine|app|website|platform|feature|features|tool|tools|guide|getting\s*started|how\s+to\s+use|this\s+app|your\s+app|is\s+app|apne\s+app|yeh\s+app|kaise\s+use|kaam|mera\s+resume|mere\s+skills|privacy|pii|redact|redaction|localstorage|theme|dark|light|command\s*palette|shortcut|sample|samples|history|free|gemini|fallback|api|error|bug|python|sql|java|javascript|typescript|react|node|docker|kubernetes|aws|azure|gcp|git|ci\/cd|fastapi|django|flask|postgres\w*|mysql|mongodb|redis|pandas|numpy|scikit|pytorch|tensorflow|machine\s*learning|ml|data\s*scien\w*|data\s*analy\w*|business\s*analy\w*|frontend|backend|full\s*stack|software\s*eng\w*|devops|cloud|cybersecurity|qa\s*eng\w*|dba|database\s*admin\w*)\b/i;
+
+const SHORT_FOLLOW_UP =
+  /^(tell me more|more details?|explain(?: that| more)?|why\??|how\??|give (?:me )?an? example|examples?\??|elaborate|continue|what else\??|which one(?: first)?\??|next step\??|can you expand|aur batao|aur detail|example do|samjhao)\s*[.!?]*$/i;
+
+export function isCopilotQuestionAllowed(
+  question: string,
+  hasPriorContext = false
+): boolean {
+  const q = question.trim();
+  if (!q) return false;
+
+  const hasStrongAnchor = STRONG_CAREER_ANCHORS.test(q);
+  if (OFF_TOPIC_PATTERNS.test(q) && !hasStrongAnchor) {
+    return false;
+  }
+  if (hasStrongAnchor || DOMAIN_KEYWORDS.test(q)) {
+    return true;
+  }
+  if (hasPriorContext && q.split(/\s+/).length <= 6 && SHORT_FOLLOW_UP.test(q)) {
+    return true;
+  }
+  return false;
 }
 
 const GEMINI_TIMEOUT_MS = 12_000;
@@ -458,6 +494,18 @@ export async function chatWithCopilot(params: {
   const safeQ = redactPersonalInfo(params.question).slice(0, 1500);
   const ctx = params.resumeContext;
 
+  // Enforce strict topic validation before hitting Gemini or deterministic fallbacks
+  const hasPriorValidHistory = params.history.some((m) => m.role === 'assistant');
+  if (!isCopilotQuestionAllowed(safeQ, hasPriorValidHistory)) {
+    return {
+      source: 'rule-based-fallback',
+      model: null,
+      outOfScope: true,
+      notice: 'Off-topic question blocked — ask about resumes, careers, or CareerLens AI.',
+      data: { reply: COPILOT_SCOPE_MESSAGE },
+    };
+  }
+
   const buildFallbackReply = (): string => {
     const q = safeQ.toLowerCase();
     if (!ctx) {
@@ -551,7 +599,9 @@ export async function chatWithCopilot(params: {
         store: false,
         generation_config: { thinking_level: 'low' },
         system_instruction:
-          'You are CareerLens Copilot, a crisp, honest technical career mentor. Use Markdown formatting with short headings, bullet points, and inline code where useful. Never fabricate candidate credentials, employers, metrics, or guaranteed job offers. Rely strictly on the provided analysis context when referring to the candidate.',
+          'You are CareerLens Copilot, a crisp, honest technical career mentor. ' +
+          `STRICT SCOPE RULE: You must ONLY answer questions related to resumes, careers, jobs, skills, learning roadmaps, interviews, portfolios, or how the CareerLens AI app works. If the user asks anything unrelated to these topics (such as movies, sports, food, politics, weather, jokes, relationships, general trivia, or non-career tasks), respond ONLY with: "${COPILOT_SCOPE_MESSAGE}" ` +
+          'Use Markdown formatting with short headings, bullet points, and inline code where useful. Never fabricate candidate credentials, employers, metrics, or guaranteed job offers. Rely strictly on the provided analysis context when referring to the candidate.',
         input: `${contextBlock}\n\nRecent conversation:\n${recentHistory}\n\nUser question: ${safeQ}`,
       })
     );

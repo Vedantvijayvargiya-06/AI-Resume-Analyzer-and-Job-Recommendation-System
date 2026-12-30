@@ -14,8 +14,10 @@ import { extractText, validateFile } from '../lib/resumeParser.js';
 import { generatePdfReportBuffer } from '../lib/pdfReportGenerator.js';
 import {
   chatWithCopilot,
+  COPILOT_SCOPE_MESSAGE,
   evaluateInterviewAnswer,
   generateResumeFeedback,
+  isCopilotQuestionAllowed,
 } from '../lib/geminiService.js';
 import {
   compareResumeVersions,
@@ -627,6 +629,47 @@ async function run() {
       if (prevKey) process.env.GEMINI_API_KEY = prevKey;
       delete process.env.VERCEL;
       server.close();
+    }
+  });
+
+  await check('Copilot scope validation allows resume/career/app questions and blocks off-topic questions', async () => {
+    const prev = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      // Valid queries
+      for (const okQ of [
+        'How do I improve my resume bullets?',
+        'Which career role matches my skills?',
+        'How does CareerLens AI ATS Simulator work?',
+        'What is my skill gap for Data Scientist?',
+        'Help me prepare for a backend interview',
+        'Is app ko kaise use kare?',
+        'Tell me about STAR story interview prep',
+      ]) {
+        assert.equal(isCopilotQuestionAllowed(okQ), true, `Expected allowed: ${okQ}`);
+      }
+
+      // Off-topic queries
+      for (const badQ of [
+        'Give me a pizza recipe',
+        'Who won yesterday cricket IPL match?',
+        'Aaj ka mausam kaisa hai?',
+        'Tell me a funny joke',
+        'What is the capital of France?',
+        'Recommend a good Netflix movie',
+        'Chai kaise banaye?',
+      ]) {
+        assert.equal(isCopilotQuestionAllowed(badQ), false, `Expected blocked: ${badQ}`);
+        const res = await chatWithCopilot({ question: badQ, history: [], resumeContext: null });
+        assert.equal(res.outOfScope, true, `Expected outOfScope=true for: ${badQ}`);
+        assert.equal(res.data.reply, COPILOT_SCOPE_MESSAGE);
+      }
+
+      // Short follow-up allowed only with prior assistant history
+      assert.equal(isCopilotQuestionAllowed('tell me more', false), false);
+      assert.equal(isCopilotQuestionAllowed('tell me more', true), true);
+    } finally {
+      if (prev) process.env.GEMINI_API_KEY = prev;
     }
   });
 
