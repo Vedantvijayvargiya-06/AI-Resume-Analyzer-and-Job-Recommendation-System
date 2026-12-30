@@ -124,8 +124,8 @@ export function CopilotView({ result, target, targetRole, aiConfigured }: Copilo
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#D93800] dark:text-[#FF4F17]" />
           <span>
             {aiConfigured
-              ? 'PII-redacted context sent to Gemini server-side with store: false.'
-              : 'No GEMINI_API_KEY configured — answers use transparent deterministic logic.'}
+              ? 'Personal details are removed automatically for your privacy.'
+              : 'Running in built-in guidance mode — personal details stay private in memory.'}
           </span>
         </div>
         <span>Scope: resume, careers &amp; CareerLens AI only</span>

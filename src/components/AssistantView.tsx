@@ -51,7 +51,7 @@ export function AssistantView({ result, target, targetRole, aiConfigured }: Assi
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D93800] dark:text-[#FF4F17]" />
         <span>
           {aiConfigured
-            ? 'Emails, phone numbers, URLs and protected attributes are automatically redacted on the server before text is sent to the Gemini API (zero-retention mode).'
+            ? 'Personal details like emails, phone numbers, and URLs are removed automatically for your privacy.'
             : 'No Gemini API key is configured on the server yet, so requests return honest rule-based improvement guidance automatically.'}
         </span>
       </div>
